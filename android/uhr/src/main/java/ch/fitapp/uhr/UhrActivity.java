@@ -80,6 +80,8 @@ public class UhrActivity extends Activity implements SensorEventListener, DataCl
     private Pager home;
     private final List<Runnable> homeAnim = new ArrayList<>();
     private int W, H;
+    /* Runde oder eckige Uhr. Alle Grössen kommen aus Masse und passen sich jedem Bildschirm an. */
+    private boolean rund = true;
     private final Handler h = new Handler(Looper.getMainLooper());
     private boolean erstesResume = true;
 
@@ -108,6 +110,8 @@ public class UhrActivity extends Activity implements SensorEventListener, DataCl
         DisplayMetrics m = getResources().getDisplayMetrics();
         W = m.widthPixels;
         H = m.heightPixels;
+        Masse.setzen(this);
+        rund = getResources().getConfiguration().isScreenRound();
         root = new FrameLayout(this);
         root.setBackgroundColor(BG);
         setContentView(root);
@@ -326,9 +330,13 @@ public class UhrActivity extends Activity implements SensorEventListener, DataCl
     private FrameLayout seite(LinearLayout inhalt, boolean mitUhrzeit) {
         FrameLayout f = new FrameLayout(this);
         inhalt.setOrientation(LinearLayout.VERTICAL);
-        inhalt.setGravity(Gravity.CENTER);
-        inhalt.setPadding((int) (W * 0.12f), (int) (H * 0.11f), (int) (W * 0.12f), (int) (H * 0.11f));
-        f.addView(inhalt, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        inhalt.setGravity(Gravity.CENTER_HORIZONTAL);
+        /* Rund: Ränder nach Wear OS. Eckig: weniger Rand, weil die Ecken nutzbar sind. Passt der Inhalt nicht, wird er verkleinert. */
+        PassRahmen pr = new PassRahmen(this, false);
+        float rs = rund ? 0.12f : 0.06f, ro = rund ? 0.11f : 0.05f;
+        pr.setPadding((int) (W * rs), (int) (H * ro), (int) (W * rs), (int) (H * ro));
+        pr.addView(inhalt, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT));
+        f.addView(pr, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
         if (mitUhrzeit) {
             FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.TOP);
             lp.topMargin = (int) (H * 0.045f);
@@ -856,8 +864,11 @@ public class UhrActivity extends Activity implements SensorEventListener, DataCl
         LinearLayout c = new LinearLayout(this);
         c.setOrientation(LinearLayout.VERTICAL);
         c.setGravity(Gravity.CENTER_HORIZONTAL);
-        c.setPadding((int) (W * 0.1f), (int) (H * 0.1f), (int) (W * 0.1f), 0);
-        satzSeite.addView(c, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        /* Platz zwischen Seitenpunkten oben und dem Knopf am Rand unten. Was nicht passt, wird verkleinert. */
+        PassRahmen pr = new PassRahmen(this, true);
+        pr.setPadding((int) (W * (rund ? 0.1f : 0.05f)), (int) (H * (rund ? 0.1f : 0.06f)), (int) (W * (rund ? 0.1f : 0.05f)), px(62));
+        pr.addView(c, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT));
+        satzSeite.addView(pr, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
 
         if (timer) {
             bildschirmAn(true);
@@ -1729,7 +1740,7 @@ public class UhrActivity extends Activity implements SensorEventListener, DataCl
     private TextView text(String s, float sp, int farbe, int stil) {
         TextView t = new TextView(this);
         t.setText(s);
-        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_PX, Masse.sp(this, sp));
         t.setTextColor(farbe);
         t.setGravity(Gravity.CENTER_HORIZONTAL);
         t.setIncludeFontPadding(false);
@@ -1747,7 +1758,7 @@ public class UhrActivity extends Activity implements SensorEventListener, DataCl
         TextClock c = new TextClock(this);
         c.setFormat24Hour("HH:mm");
         c.setFormat12Hour("HH:mm");
-        c.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        c.setTextSize(TypedValue.COMPLEX_UNIT_PX, Masse.sp(this, 14));
         c.setTextColor(INK);
         c.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         c.setGravity(Gravity.CENTER_HORIZONTAL);

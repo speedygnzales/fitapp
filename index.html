@@ -312,12 +312,12 @@ details.filt > summary::after { content: "+"; color: var(--faint); font-size: 1.
 details.filt[open] > summary::after { content: "−"; }
 
 /* Navigation */
-nav.tabs { position: fixed; bottom: 0; left: 0; right: 0; z-index: 30; display: grid; grid-template-columns: repeat(5, 1fr);
+nav.tabs { position: fixed; bottom: 0; left: 0; right: 0; z-index: 30; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
   height: calc(var(--tab-h) + var(--safe-b)); padding: 0 8px var(--safe-b); background: var(--bg); border-top: 1px solid var(--line); }
 nav.tabs button { border: 0; background: transparent; color: var(--faint); display: flex; flex-direction: column; align-items: center;
   justify-content: center; gap: 3px; font-size: .7rem; font-weight: 500; }
-nav.tabs button svg { width: 22px; height: 22px; padding: 4px 16px; box-sizing: content-box; border-radius: 16px; transition: background-color .25s ease, color .2s ease, transform .2s ease; }
-nav.tabs button { transition: color .2s ease; -webkit-tap-highlight-color: transparent; }
+nav.tabs button svg { width: 22px; height: 22px; padding: 4px clamp(8px, 4vw, 16px); box-sizing: content-box; border-radius: 16px; transition: background-color .25s ease, color .2s ease, transform .2s ease; }
+nav.tabs button { transition: color .2s ease; -webkit-tap-highlight-color: transparent; min-width: 0; }
 nav.tabs button[aria-selected="true"] svg { background: var(--fill2); }
 nav.tabs button:active svg { transform: scale(.92); }
 nav.tabs button[aria-selected="true"] { color: var(--ink); font-weight: 600; }
@@ -1248,7 +1248,7 @@ const PLAN_OMAR_TAGE = [
 ];
 /* ======================================================= Stundenplan (bisher), Grundlage für das alte Profil */
 /* Gel jeden Abend, er verträgt es (19.10.). Brennt oder schuppt die Haut: 3 Tage Pause, dann jeden zweiten Abend. */
-const ABEND_GEL = 'PC aus. Gesicht nur mit Wasser, trocknen, CeraVe Gel dünn. Glas Wasser ans Bett';
+const ABEND_GEL = 'PC aus. Gesicht mit dem schäumenden Reinigungsgel, trocknen, CeraVe Anti Unreinheiten Gel dünn. Glas Wasser ans Bett';
 /* Arbeitstage Mo bis Mi: 06:30 bis 16:00, um 17:00 zuhause */
 /* Zwei Wecker: Die Uhr weckt (Vibration), das Handy klingelt 2 Minuten später auf der anderen Seite des Zimmers.
    Ausschalten geht nur im Stehen, dort beginnt direkt das Mini Training. */
@@ -1260,7 +1260,7 @@ const MORGEN = (auf, handy, start, nach, rest) => [WECKER(auf, handy),
 /* Arbeitstage Mo bis Mi: 06:30 bis 16:00, um 17:00 zuhause */
 /* Platz für 15 Minuten Morgen Training. Danach schneller: Duschen 7, Anziehen 4, Rasieren 4 Minuten. */
 const MORGEN_ARBEIT = () => MORGEN('04:50', '04:52', '04:53', 'der Arbeit', [
-  ['05:09', 'Duschen, Gesicht mit der Reinigungslotion', 'pflege'],
+  ['05:09', 'Duschen, Gesicht mit dem schäumenden Reinigungsgel', 'pflege'],
   ['05:16', 'Anziehen. Whey mit Milch in die Flasche, Skyr für den Nachmittag einpacken', 'essen'],
   ['05:20', 'Trocken rasieren: Haut straff, langsam, wenig Druck', 'pflege'],
   ['05:24', 'Puffer: Zähne, Schuhe, Tasche', 'frei'],
@@ -1269,7 +1269,7 @@ const MORGEN_ARBEIT = () => MORGEN('04:50', '04:52', '04:53', 'der Arbeit', [
   ['06:30', 'Arbeit', 'arbeit']]);
 /* Schultage Do und Fr: 06:30 raus */
 const MORGEN_SCHULE = einpacken => MORGEN('05:20', '05:22', '05:23', 'der Schule', [
-  ['05:35', 'Duschen, Gesicht mit der Reinigungslotion', 'pflege'],
+  ['05:35', 'Duschen, Gesicht mit dem schäumenden Reinigungsgel', 'pflege'],
   ['05:45', 'Anziehen, Shake mit Milch trinken, das ist dein Frühstück. ' + einpacken + ' einpacken', 'essen'],
   ['05:50', 'Trocken rasieren: Haut straff, langsam, wenig Druck', 'pflege'],
   ['05:57', 'Zeit für dich. Heute fährst du später', 'frei'],
@@ -1329,7 +1329,7 @@ const OMAR_WOCHE = [
       ['01:00', 'Licht aus. Morgen ausschlafen bis 10:00', 'schlaf']]) },
   { k: 'Sa', name: 'Samstag', art: '{tag}', items: [
       ['10:00', 'Aufstehen, ein Glas Wasser', 'schlaf'],
-      ['10:05', 'Gesicht mit der Reinigungslotion, trocknen, rasieren', 'pflege'],
+      ['10:05', 'Gesicht mit dem schäumenden Reinigungsgel, trocknen, rasieren', 'pflege'],
       ['10:30', 'Cheat Day: iss, worauf du Lust hast', 'essen'],
       ['11:00', 'Training: {tag}, etwa {min} Min', 'training'],
       ['11:20', 'Duschen, dann Freizeit', 'frei', null, 'W'],
