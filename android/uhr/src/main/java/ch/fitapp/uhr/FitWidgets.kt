@@ -48,7 +48,7 @@ import kotlin.math.min
 
 /** Alles, was die Widgets anzeigen, aus dem Paket vom Handy */
 internal class WStand(ctx: Context) {
-    val d: Daten = Daten.laden(ctx)
+    private val d: Daten = Daten.laden(ctx)
     val hatDaten = d.paket != null
     val t = d.trainingHeute()
     val ok = d.erledigt(t)
@@ -140,9 +140,8 @@ internal class WStand(ctx: Context) {
         }
 }
 
-/** Grundlage: Hintergrund als Verlauf, Inhalt als ein Bild, ein Tipp öffnet die passende Seite der App */
+/** Grundlage: das ganze Widget ist ein randloses Bild, darüber eine unsichtbare Tippfläche für die passende Seite */
 abstract class FitWidget : GlanceWearWidget() {
-    internal abstract fun farben(s: WStand): IntArray
     internal abstract fun seite(s: WStand): String
     internal abstract fun beschreibung(s: WStand): String
     internal abstract fun klein(ctx: Context, s: WStand, w: Float, h: Float): Bitmap
@@ -151,26 +150,19 @@ abstract class FitWidget : GlanceWearWidget() {
     override suspend fun provideWidgetData(context: Context, params: WearWidgetParams): WearWidgetData {
         val s = WStand(context)
         val gross = params.containerType == ContainerInfo.CONTAINER_TYPE_LARGE
-        val w = if (params.widthDp > 0f) params.widthDp else if (gross) 190f else 190f
-        val h = if (params.heightDp > 0f) params.heightDp else if (gross) 190f else 78f
-        val rh = if (params.horizontalPaddingDp > 0f) params.horizontalPaddingDp else 14f
-        val rv = if (params.verticalPaddingDp > 0f) params.verticalPaddingDp else 10f
-        /* Innenbereich: dort zeichnet die Uhr den Inhalt, den Rand gibt sie selbst vor */
-        val iw = max(40f, w - 2 * rh)
-        val ih = max(30f, h - 2 * rv)
-        val hinter = verlaufBild(context, w, h, if (s.hatDaten) farben(s) else WFarbe.UEBERSICHT)
+        val w = if (params.widthDp > 0f) params.widthDp else 188f
+        val h = if (params.heightDp > 0f) params.heightDp else if (gross) 152f else 73f
         val bild = when {
-            !s.hatDaten -> kleinesBild(context, iw, ih, 0f, 0f, { l, cx, cy, g -> l.symbol(R.drawable.ic_hantel, cx, cy, g * 0.6f, WFarbe.WEISS) },
-                null, "FitApp", "Öffne die App auf dem Handy", WFarbe.WEISS_85)
-            gross -> gross(context, s, iw, ih)
-            else -> klein(context, s, iw, ih)
+            !s.hatDaten -> kleinesBild(context, w, h, WFarbe.UEBERSICHT, symbolGrafik(R.drawable.ic_hantel), "FitApp", "Handy App öffnen")
+            gross -> gross(context, s, w, h)
+            else -> klein(context, s, w, h)
         }
         val text = if (s.hatDaten) beschreibung(s) else "FitApp. Öffne die App auf dem Handy."
         val ziel = seite(s)
         return WearWidgetDocument(
-            background = { Hintergrund(hinter) }
+            background = { Hintergrund(bild) }
         ) {
-            BildInhalt(bild, text, ziel)
+            Tippflaeche(text, ziel)
         }
     }
 }
@@ -188,17 +180,17 @@ internal fun Hintergrund(bild: Bitmap) {
 
 @RemoteComposable
 @Composable
-internal fun BildInhalt(bild: Bitmap, text: String, seite: String) {
+internal fun Tippflaeche(text: String, seite: String) {
     val aktion = oeffnen(seite)
     RemoteBox(
         modifier = RemoteModifier.fillMaxSize().clickable(aktion),
         contentAlignment = RemoteAlignment.Center,
     ) {
         RemoteImage(
-            bitmap = RemoteImageBitmap(bild.asImageBitmap()),
+            bitmap = RemoteImageBitmap(leerBild().asImageBitmap()),
             contentDescription = text.rs,
             modifier = RemoteModifier.fillMaxSize(),
-            contentScale = RemoteContentScale.Fit,
+            contentScale = RemoteContentScale.Crop,
         )
     }
 }
@@ -213,34 +205,42 @@ internal fun oeffnen(seite: String): RemoteAction = rememberPendingIntentAction 
     PendingIntent.getActivity(ctx, 700 + (seite.hashCode() and 0xFF), intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
 }
 
+/** Grosses Widget: gedämpfter Verlauf in voller Grösse */
+internal fun grundGross(ctx: Context, w: Float, h: Float, ton: Ton): Leinwand {
+    val l = Leinwand(ctx, w, h)
+    l.verlauf(ton)
+    return l
+}
+
 // ------------------------------------------------------------------ Training
 
 class TrainingWidget : FitWidget() {
-    override fun farben(s: WStand) = WFarbe.TRAINING
     override fun seite(s: WStand) = if (s.ok || s.t == null) "training" else "starten"
     override fun beschreibung(s: WStand) = "Training heute: ${s.name}. ${s.trainingInfo}. Streak ${s.streak}."
 
-    override fun klein(ctx: Context, s: WStand, w: Float, h: Float): Bitmap = kleinesBild(ctx, w, h, 0f, 0f,
-        { l, cx, cy, g ->
-            l.ring(cx, cy, g, 5f, floatArrayOf(s.geschafft / 7f), intArrayOf(WFarbe.WEISS), WFarbe.SPUR)
-            l.symbol(if (s.ok) R.drawable.ic_check else R.drawable.ic_hantel, cx, cy, g * 0.42f, WFarbe.WEISS)
-        },
-        null, s.name, s.trainingInfo, WFarbe.WEISS_85)
+    private fun symbol(s: WStand) = when {
+        s.t == null -> R.drawable.ic_frei
+        s.ok -> R.drawable.ic_check
+        else -> R.drawable.ic_hantel
+    }
+    private fun farbe(s: WStand) = if (s.ok) WFarbe.GRUEN else WFarbe.WEISS
+
+    override fun klein(ctx: Context, s: WStand, w: Float, h: Float): Bitmap =
+        kleinesBild(ctx, w, h, WFarbe.TRAINING, symbolGrafik(symbol(s), farbe(s)), s.name, s.trainingInfo)
 
     override fun gross(ctx: Context, s: WStand, w: Float, h: Float): Bitmap {
-        val l = Leinwand(ctx, w, h)
-        val g = min(w, h) * 0.46f
-        val nameH = l.mittigHoehe(s.name, 17f, 700, w, 2)
-        val infoH = l.mittigHoehe(s.trainingInfo, 14f, 400, w, 1)
-        val streakH = l.mittigHoehe("Streak ${s.streak}", 13f, 700, w, 1)
-        val gesamt = g + 8f + nameH + 2f + infoH + 4f + streakH
-        var y = (h - gesamt) / 2f
-        l.ring(w / 2f, y + g / 2f, g, 7f, floatArrayOf(s.geschafft / 7f), intArrayOf(WFarbe.WEISS), WFarbe.SPUR)
-        l.symbol(if (s.ok) R.drawable.ic_check else R.drawable.ic_hantel, w / 2f, y + g / 2f, g * 0.4f, WFarbe.WEISS)
-        y += g + 8f
-        y = l.mittigText(s.name, 17f, 700, WFarbe.WEISS, 0f, w, y, 2) + 2f
-        y = l.mittigText(s.trainingInfo, 14f, 400, WFarbe.WEISS_85, 0f, w, y, 1) + 4f
-        l.mittigText("Streak ${s.streak}", 13f, 700, WFarbe.WEISS_70, 0f, w, y, 1)
+        val ton = WFarbe.TRAINING
+        val l = grundGross(ctx, w, h, ton)
+        val br = w - 36f
+        val d = min(h * 0.40f, 60f)
+        val tb = l.titel(s.name, br, 40f, true)
+        val ub = l.zeilen(s.trainingInfo, 13f, 400, WFarbe.WEISS_72, br, 1, true)
+        var y = (h - (d + 10f + tb.hDp + 2f + ub.hDp)) / 2f
+        l.kreis(w / 2f, y + d / 2f, d / 2f, ton.kreis)
+        l.symbol(symbol(s), w / 2f, y + d / 2f, d * 0.6f, farbe(s))
+        y += d + 10f
+        y = l.zeichne(tb, 18f, y) + 2f
+        l.zeichne(ub, 18f, y)
         return l.bild
     }
 }
@@ -248,34 +248,37 @@ class TrainingWidget : FitWidget() {
 // ------------------------------------------------------------------ Essen
 
 class EssenWidget : FitWidget() {
-    override fun farben(s: WStand) = WFarbe.ESSEN
     override fun seite(s: WStand) = "essen"
     override fun beschreibung(s: WStand) = "Essen heute: ${s.k} von ${s.kz} kcal, ${s.pr} Gramm Protein."
 
-    private fun werte(s: WStand) = floatArrayOf(if (s.kz > 0) s.k / s.kz.toFloat() else 0f, if (s.prz > 0) s.pr / s.prz.toFloat() else 0f)
+    private fun kcalAnteil(s: WStand) = if (s.kz > 0) s.k / s.kz.toFloat() else 0f
+    private fun proteinAnteil(s: WStand) = if (s.prz > 0) s.pr / s.prz.toFloat() else 0f
 
-    override fun klein(ctx: Context, s: WStand, w: Float, h: Float): Bitmap = kleinesBild(ctx, w, h, 0f, 0f,
-        { l, cx, cy, g ->
-            l.ring(cx, cy, g, 4f, werte(s), intArrayOf(WFarbe.WEISS, WFarbe.BLAU), WFarbe.SPUR)
-            l.symbol(R.drawable.ic_essen, cx, cy, g * 0.34f, WFarbe.WEISS)
-        },
-        null, "${s.k} kcal", "${s.pr} g Protein", WFarbe.WEISS_85)
+    override fun klein(ctx: Context, s: WStand, w: Float, h: Float): Bitmap =
+        kleinesBild(ctx, w, h, WFarbe.ESSEN, ringGrafik(R.drawable.ic_essen, kcalAnteil(s), WFarbe.ESSEN.akzent),
+            "${s.k} kcal", "${s.pr} g Protein")
 
     override fun gross(ctx: Context, s: WStand, w: Float, h: Float): Bitmap {
-        val l = Leinwand(ctx, w, h)
-        val g = min(w, h) * 0.6f
-        val zielText = if (s.kz > 0) (if (s.k > s.kz) "${s.k - s.kz} kcal über dem Ziel" else "Ziel ${s.kz} kcal") else "kcal heute"
-        val unten = l.mittigHoehe("${s.pr} g Protein", 15f, 700, w, 1) + 2f + l.mittigHoehe(zielText, 13f, 400, w, 1)
-        val gesamt = g + 8f + unten
-        var y = (h - gesamt) / 2f
-        val cy = y + g / 2f
-        l.ring(w / 2f, cy, g, 6f, werte(s), intArrayOf(WFarbe.WEISS, WFarbe.BLAU), WFarbe.SPUR)
-        val zahlH = l.mittigHoehe("${s.k}", 20f, 700, g, 1)
-        val y2 = l.mittigText("${s.k}", 20f, 700, WFarbe.WEISS, w / 2f - g / 2f, g, cy - zahlH / 2f - 5f, 1)
-        l.mittigText("kcal", 11f, 500, WFarbe.WEISS_85, w / 2f - g / 2f, g, y2 - 2f, 1)
-        y += g + 8f
-        y = l.mittigText("${s.pr} g Protein", 15f, 700, WFarbe.WEISS, 0f, w, y, 1) + 2f
-        l.mittigText(zielText, 13f, 400, WFarbe.WEISS_85, 0f, w, y, 1)
+        val ton = WFarbe.ESSEN
+        val l = grundGross(ctx, w, h, ton)
+        val br = w - 36f
+        val d = min(h * 0.56f, 88f)
+        val ziel = if (s.kz <= 0) "kcal heute" else if (s.k > s.kz) "${s.k - s.kz} kcal über Ziel" else "Ziel ${s.kz} kcal"
+        val pb = l.zeilen("${s.pr} g Protein", 14f, 600, WFarbe.WEISS, br, 1, true)
+        val zb = l.zeilen(ziel, 12f, 400, WFarbe.WEISS_72, br, 1, true)
+        var y = (h - (d + 8f + pb.hDp + zb.hDp)) / 2f
+        val cy = y + d / 2f
+        l.kreis(w / 2f, cy, d / 2f, ton.kreis)
+        l.ring(w / 2f, cy, d / 2f - 5f, 5f, kcalAnteil(s), ton.akzent)
+        l.ring(w / 2f, cy, d / 2f - 12.5f, 4f, proteinAnteil(s), WFarbe.BLAU)
+        val nb = l.zeilen("${s.k}", 19f, 700, WFarbe.WEISS, d, 1, true)
+        val kb = l.zeilen("kcal", 11f, 500, WFarbe.WEISS_72, d, 1, true)
+        var yy = cy - (nb.hDp + kb.hDp - 2f) / 2f
+        yy = l.zeichne(nb, w / 2f - d / 2f, yy) - 2f
+        l.zeichne(kb, w / 2f - d / 2f, yy)
+        y += d + 8f
+        y = l.zeichne(pb, 18f, y)
+        l.zeichne(zb, 18f, y)
         return l.bild
     }
 }
@@ -283,45 +286,42 @@ class EssenWidget : FitWidget() {
 // ------------------------------------------------------------------ Streak und Woche
 
 class StreakWidget : FitWidget() {
-    override fun farben(s: WStand) = WFarbe.STREAK
     override fun seite(s: WStand) = "woche"
     override fun beschreibung(s: WStand) = "${s.streak} Tage Streak, diese Woche ${s.geschafft} von 7 Tagen."
 
-    override fun klein(ctx: Context, s: WStand, w: Float, h: Float): Bitmap = kleinesBild(ctx, w, h, 0f, 0f,
-        { l, cx, cy, g ->
-            l.kreis(cx, cy, g / 2f, WFarbe.ZELLE)
-            l.symbol(R.drawable.ic_flamme, cx, cy, g * 0.56f, WFarbe.FLAMME)
-        },
-        null, if (s.streak == 1) "1 Tag Streak" else "${s.streak} Tage Streak",
-        "Woche ${s.geschafft} von 7", WFarbe.WEISS_85)
+    override fun klein(ctx: Context, s: WStand, w: Float, h: Float): Bitmap =
+        kleinesBild(ctx, w, h, WFarbe.STREAK, symbolGrafik(R.drawable.ic_flamme, WFarbe.FLAMME),
+            if (s.streak == 1) "1 Tag Streak" else "${s.streak} Tage Streak", "Woche ${s.geschafft} von 7")
 
     override fun gross(ctx: Context, s: WStand, w: Float, h: Float): Bitmap {
-        val l = Leinwand(ctx, w, h)
-        val flamme = 28f
-        val zahlH = l.mittigHoehe("${s.streak}", 40f, 700, w, 1)
-        val textH = l.mittigHoehe("Tage Streak", 14f, 500, w, 1)
-        val punkt = min(18f, (w - 6 * 5f) / 7f)
-        val reiheH = 12f + 3f + punkt
-        val gesamt = flamme + 2f + zahlH + textH + 12f + reiheH
-        var y = (h - gesamt) / 2f
-        l.symbol(R.drawable.ic_flamme, w / 2f, y + flamme / 2f, flamme, WFarbe.FLAMME)
-        y += flamme + 2f
-        y = l.mittigText("${s.streak}", 40f, 700, WFarbe.WEISS, 0f, w, y, 1)
-        y = l.mittigText(if (s.streak == 1) "Tag Streak" else "Tage Streak", 14f, 500, WFarbe.WEISS_85, 0f, w, y, 1) + 12f
+        val ton = WFarbe.STREAK
+        val l = grundGross(ctx, w, h, ton)
+        val zahl = "${s.streak}"
+        val zb = l.zeilen(zahl, 34f, 700, WFarbe.WEISS, w, 1)
+        val tb = l.zeilen(if (s.streak == 1) "Tag Streak" else "Tage Streak", 13f, 500, WFarbe.WEISS_72, w, 1, true)
+        val p = min(16f, (w - 44f - 6 * 6f) / 7f)
+        val reihe = 12f + 4f + p
+        val fl = 26f
+        var y = (h - (zb.hDp + tb.hDp + 12f + reihe)) / 2f
+        val zw = l.textBreiteDp(zahl, 34f, 700)
+        val gx = (w - (fl + 4f + zw)) / 2f
+        l.symbol(R.drawable.ic_flamme, gx + fl / 2f, y + zb.hDp / 2f + 1f, fl, WFarbe.FLAMME)
+        l.zeichne(zb, gx + fl + 4f, y)
+        y += zb.hDp
+        y = l.zeichne(tb, 0f, y - 2f) + 12f
         val kurz = arrayOf("M", "D", "M", "D", "F", "S", "S")
-        val reiheB = 7 * punkt + 6 * 5f
-        val x0 = (w - reiheB) / 2f
+        val x0 = (w - (7 * p + 6 * 6f)) / 2f
         val heuteI = Daten.wochentagIndex()
         for (i in 0 until 7) {
-            val cx = x0 + i * (punkt + 5f) + punkt / 2f
-            l.mittigText(kurz[i], 10f, 700, if (i == heuteI) WFarbe.WEISS else WFarbe.WEISS_70, cx - 10f, 20f, y, 1)
-            val cy = y + 15f + punkt / 2f
+            val cx = x0 + i * (p + 6f) + p / 2f
+            l.zeichne(l.zeilen(kurz[i], 10f, 600, if (i == heuteI) WFarbe.WEISS else WFarbe.WEISS_72, 20f, 1, true), cx - 10f, y)
+            val cy = y + 16f + p / 2f
             when (s.woche[i]) {
-                "o" -> { l.kreis(cx, cy, punkt / 2f, WFarbe.GRUEN); l.symbol(R.drawable.ic_check, cx, cy, punkt * 0.66f, WFarbe.DUNKEL_HAKEN) }
-                "f" -> l.kreis(cx, cy, punkt / 2f, WFarbe.BLAU)
-                "m" -> l.kreis(cx, cy, punkt / 2f, WFarbe.ROT)
-                "h" -> { l.kreis(cx, cy, punkt / 2f, WFarbe.WEISS); l.kreis(cx, cy, punkt / 2f - 2f, WFarbe.STREAK[1]) }
-                else -> l.kreis(cx, cy, punkt / 2f, WFarbe.ZELLE)
+                "o" -> { l.kreis(cx, cy, p / 2f, WFarbe.GRUEN); l.symbol(R.drawable.ic_check, cx, cy, p * 0.7f, ton.kreis) }
+                "f" -> l.kreis(cx, cy, p / 2f, WFarbe.BLAU)
+                "m" -> l.kreis(cx, cy, p / 2f, WFarbe.ROT)
+                "h" -> { l.kreis(cx, cy, p / 2f, WFarbe.WEISS); l.kreis(cx, cy, p / 2f - 2f, ton.kreis) }
+                else -> l.kreis(cx, cy, p / 2f, ton.kreis)
             }
         }
         return l.bild
@@ -331,41 +331,44 @@ class StreakWidget : FitWidget() {
 // ------------------------------------------------------------------ Jetzt
 
 class JetztWidget : FitWidget() {
-    override fun farben(s: WStand) = WFarbe.fuerArt(s.jetztArt)
     override fun seite(s: WStand) = "jetzt"
     override fun beschreibung(s: WStand) = "Jetzt ${s.jetztZeit}: ${s.jetztText}." + (s.danachZeit?.let { " Danach $it: ${s.danachText}." } ?: "")
 
-    override fun klein(ctx: Context, s: WStand, w: Float, h: Float): Bitmap = kleinesBild(ctx, w, h, 0f, 0f,
-        { l, cx, cy, g ->
-            l.kreis(cx, cy, g / 2f, WFarbe.ZELLE)
-            l.symbol(WFarbe.symbolFuerArt(s.jetztArt), cx, cy, g * 0.5f, WFarbe.WEISS)
-        },
-        "JETZT · ${s.jetztZeit}", s.jetztKurz, null, WFarbe.WEISS_85)
+    override fun klein(ctx: Context, s: WStand, w: Float, h: Float): Bitmap {
+        if (s.jetztText.isEmpty()) {
+            return kleinesBild(ctx, w, h, WFarbe.FREI, symbolGrafik(R.drawable.ic_uhrzeit), "Kein Tagesplan", "Handy App öffnen")
+        }
+        val unter = s.danachZeit?.let { "Bis $it" } ?: "Seit ${s.jetztZeit}"
+        return kleinesBild(ctx, w, h, WFarbe.fuerArt(s.jetztArt), symbolGrafik(WFarbe.symbolFuerArt(s.jetztArt)), s.jetztKurz, unter)
+    }
 
     override fun gross(ctx: Context, s: WStand, w: Float, h: Float): Bitmap {
-        val l = Leinwand(ctx, w, h)
-        val sym = 26f
-        val oben = l.block("JETZT · ${s.jetztZeit}", l.stift(12f, 700, WFarbe.WEISS_70), w, 1, false)
-        val d1 = s.danachZeit?.let { l.block("DANACH · $it", l.stift(11f, 700, WFarbe.WEISS_70), w, 1, false) }
-        val d2 = s.danachKurz?.let { l.block(it, l.stift(13f, 400, WFarbe.WEISS_85), w, 1, false) }
-        val rest = if (d1 != null && d2 != null) 10f + l.hoeheDp(d1) + 1f + l.hoeheDp(d2) else 0f
-        /* Haupttext bekommt die Zeilen, die übrig bleiben (2 bis 3). Oben ausgerichtet: unten schneidet die Rundung */
-        var zeilen = 3
-        var haupt = l.block(s.jetztText, l.stift(15f, 700, WFarbe.WEISS), w, zeilen, false)
-        while (zeilen > 2 && sym + 8f + l.hoeheDp(oben) + 2f + l.hoeheDp(haupt) + rest > h) {
-            zeilen--
-            haupt = l.block(s.jetztText, l.stift(15f, 700, WFarbe.WEISS), w, zeilen, false)
+        if (s.jetztText.isEmpty()) return klein(ctx, s, w, h)
+        val ton = WFarbe.fuerArt(s.jetztArt)
+        val l = grundGross(ctx, w, h, ton)
+        val x = 20f
+        val br = w - 2 * x
+        var y = 18f
+        val d = 32f
+        l.kreis(x + d / 2f, y + d / 2f, d / 2f, ton.kreis)
+        l.symbol(WFarbe.symbolFuerArt(s.jetztArt), x + d / 2f, y + d / 2f, d * 0.6f, WFarbe.WEISS)
+        val ob = l.zeilen("Jetzt · ${s.jetztZeit}", 12f, 600, ton.akzent, br - d - 10f, 1)
+        l.zeichne(ob, x + d + 10f, y + (d - ob.hDp) / 2f)
+        y += d + 8f
+        val d1 = s.danachZeit?.let { l.zeilen("Danach · $it", 11f, 600, WFarbe.WEISS_72, br, 1) }
+        val d2 = s.danachKurz?.let { l.zeilen(it, 13f, 400, WFarbe.WEISS_72, br, 1) }
+        val rest = if (d1 != null && d2 != null) 8f + d1.hDp + d2.hDp else 0f
+        val platz = h - 14f - y - rest
+        var haupt = l.zeilen(s.jetztText, 15f, 600, WFarbe.WEISS, br, 3)
+        var z = 3
+        while (z > 1 && haupt.hDp > platz) {
+            z--
+            haupt = l.zeilen(s.jetztText, 15f, 600, WFarbe.WEISS, br, z)
         }
-        var y = 4f
-        l.kreis(sym / 2f, y + sym / 2f, sym / 2f, WFarbe.ZELLE)
-        l.symbol(WFarbe.symbolFuerArt(s.jetztArt), sym / 2f, y + sym / 2f, sym * 0.56f, WFarbe.WEISS)
-        y += sym + 8f
-        l.zeichne(oben, 0f, y); y += l.hoeheDp(oben) + 2f
-        l.zeichne(haupt, 0f, y); y += l.hoeheDp(haupt)
+        y = l.zeichne(haupt, x, y)
         if (d1 != null && d2 != null) {
-            y += 10f
-            l.zeichne(d1, 0f, y); y += l.hoeheDp(d1) + 1f
-            l.zeichne(d2, 0f, y)
+            y = l.zeichne(d1, x, y + 8f)
+            l.zeichne(d2, x, y)
         }
         return l.bild
     }
@@ -373,25 +376,27 @@ class JetztWidget : FitWidget() {
 
 // ------------------------------------------------------------------ Übersicht (gross, wie Samsung Health)
 
-/** Vier runde Felder, jedes öffnet seine eigene Seite: Training, Kalorien, Streak, Jetzt */
+/** Vier runde Felder, jedes öffnet seine eigene Seite. Die Felder haben feste dp Grössen, darum skaliert hier nichts. */
 class UebersichtWidget : GlanceWearWidget() {
     override suspend fun provideWidgetData(context: Context, params: WearWidgetParams): WearWidgetData {
         val s = WStand(context)
-        val w = if (params.widthDp > 0f) params.widthDp else 190f
-        val h = if (params.heightDp > 0f) params.heightDp else 190f
-        val rh = if (params.horizontalPaddingDp > 0f) params.horizontalPaddingDp else 14f
-        val rv = if (params.verticalPaddingDp > 0f) params.verticalPaddingDp else 10f
+        val w = if (params.widthDp > 0f) params.widthDp else 188f
+        val h = if (params.heightDp > 0f) params.heightDp else 152f
+        val rh = if (params.horizontalPaddingDp > 0f) params.horizontalPaddingDp else 12f
+        val rv = if (params.verticalPaddingDp > 0f) params.verticalPaddingDp else 12f
         val iw = max(40f, w - 2 * rh)
         val ih = max(40f, h - 2 * rv)
         val luecke = 8
         val zelle = max(30, ((min(iw, ih) - luecke) / 2f).toInt())
-        val hinter = verlaufBild(context, w, h, WFarbe.UEBERSICHT)
+        val hinter = grundGross(context, w, h, WFarbe.UEBERSICHT).bild
+        val z = zelle.toFloat()
         val felder = listOf(
-            Feld(feldBild(context, zelle.toFloat(), if (s.ok) R.drawable.ic_check else R.drawable.ic_hantel, if (s.ok) WFarbe.GRUEN else WFarbe.PINK,
+            Feld(feldBild(context, z, if (s.ok) R.drawable.ic_check else R.drawable.ic_hantel, if (s.ok) WFarbe.GRUEN else WFarbe.TRAINING.akzent,
                 if (s.t == null) "Frei" else if (s.ok) "Erledigt" else s.name.substringBefore(' ')), "Training: ${s.name}, ${s.trainingInfo}", "training"),
-            Feld(feldBild(context, zelle.toFloat(), R.drawable.ic_essen, WFarbe.ORANGE, "${s.k}"), "${s.k} kcal heute", "essen"),
-            Feld(feldBild(context, zelle.toFloat(), R.drawable.ic_flamme, WFarbe.FLAMME, "${s.streak}"), "${s.streak} Tage Streak", "woche"),
-            Feld(feldBild(context, zelle.toFloat(), R.drawable.ic_uhrzeit, WFarbe.BLAU, s.danachZeit ?: s.jetztZeit), "Als Nächstes ${s.danachZeit ?: ""}: ${s.danachKurz ?: s.jetztKurz}", "jetzt"),
+            Feld(feldBild(context, z, R.drawable.ic_essen, WFarbe.ESSEN.akzent, "${s.k}"), "${s.k} kcal heute", "essen"),
+            Feld(feldBild(context, z, R.drawable.ic_flamme, WFarbe.FLAMME, "${s.streak}"), "${s.streak} Tage Streak", "woche"),
+            Feld(feldBild(context, z, R.drawable.ic_uhrzeit, WFarbe.BLAU, s.danachZeit ?: s.jetztZeit.ifEmpty { "Plan" }),
+                "Als Nächstes ${s.danachZeit ?: ""}: ${s.danachKurz ?: s.jetztKurz}", "jetzt"),
         )
         return WearWidgetDocument(
             background = { Hintergrund(hinter) }
@@ -404,16 +409,15 @@ class UebersichtWidget : GlanceWearWidget() {
 internal class Feld(val bild: Bitmap, val text: String, val seite: String)
 
 internal fun feldBild(ctx: Context, d: Float, symbol: Int, farbe: Int, wert: String): Bitmap {
-    val l = Leinwand(ctx, d, d)
-    l.kreis(d / 2f, d / 2f, d / 2f, WFarbe.ZELLE)
-    val sym = d * 0.3f
+    val l = Leinwand(ctx, d, d, transparent = true)
+    l.kreis(d / 2f, d / 2f, d / 2f, WFarbe.UEBERSICHT.kreis)
+    val sym = d * 0.34f
     var sp = 16f
-    while (sp > 11f && l.stift(sp, 700, WFarbe.WEISS).measureText(wert) > l.d(d * 0.8f)) sp -= 1f
-    val wertH = l.mittigHoehe(wert, sp, 700, d * 0.84f, 1)
-    val gesamt = sym + 4f + wertH
-    val y = (d - gesamt) / 2f
+    while (sp > 11f && l.textBreiteDp(wert, sp, 700) > d * 0.78f) sp -= 1f
+    val wb = l.zeilen(wert, sp, 700, WFarbe.WEISS, d * 0.84f, 1, true)
+    val y = (d - (sym + 3f + wb.hDp)) / 2f
     l.symbol(symbol, d / 2f, y + sym / 2f, sym, farbe)
-    l.mittigText(wert, sp, 700, WFarbe.WEISS, d * 0.08f, d * 0.84f, y + sym + 4f, 1)
+    l.zeichne(wb, d * 0.08f, y + sym + 3f)
     return l.bild
 }
 
