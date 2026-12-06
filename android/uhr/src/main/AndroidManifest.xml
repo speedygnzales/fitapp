@@ -31,5 +31,74 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <!-- Widgets (Kacheln): nach links wischen auf dem Zifferblatt, dann hinzufügen -->
+        <service
+            android:name=".KachelHeute"
+            android:exported="true"
+            android:label="FitApp Heute"
+            android:icon="@mipmap/ic_fitapp"
+            android:permission="com.google.android.wearable.permission.BIND_TILE_PROVIDER">
+            <intent-filter>
+                <action android:name="androidx.wear.tiles.action.BIND_TILE_PROVIDER" />
+            </intent-filter>
+            <meta-data
+                android:name="androidx.wear.tiles.PREVIEW"
+                android:resource="@drawable/kachel_heute" />
+        </service>
+
+        <service
+            android:name=".KachelEssen"
+            android:exported="true"
+            android:label="FitApp Essen"
+            android:icon="@mipmap/ic_fitapp"
+            android:permission="com.google.android.wearable.permission.BIND_TILE_PROVIDER">
+            <intent-filter>
+                <action android:name="androidx.wear.tiles.action.BIND_TILE_PROVIDER" />
+            </intent-filter>
+            <meta-data
+                android:name="androidx.wear.tiles.PREVIEW"
+                android:resource="@drawable/kachel_essen" />
+        </service>
+
+        <service
+            android:name=".KachelJetzt"
+            android:exported="true"
+            android:label="FitApp Jetzt"
+            android:icon="@mipmap/ic_fitapp"
+            android:permission="com.google.android.wearable.permission.BIND_TILE_PROVIDER">
+            <intent-filter>
+                <action android:name="androidx.wear.tiles.action.BIND_TILE_PROVIDER" />
+            </intent-filter>
+            <meta-data
+                android:name="androidx.wear.tiles.PREVIEW"
+                android:resource="@drawable/kachel_jetzt" />
+        </service>
+
+        <service
+            android:name=".KachelWoche"
+            android:exported="true"
+            android:label="FitApp Woche"
+            android:icon="@mipmap/ic_fitapp"
+            android:permission="com.google.android.wearable.permission.BIND_TILE_PROVIDER">
+            <intent-filter>
+                <action android:name="androidx.wear.tiles.action.BIND_TILE_PROVIDER" />
+            </intent-filter>
+            <meta-data
+                android:name="androidx.wear.tiles.PREVIEW"
+                android:resource="@drawable/kachel_woche" />
+        </service>
+
+        <!-- Neue Daten vom Handy auch bei geschlossener App, damit die Widgets aktuell sind -->
+        <service
+            android:name=".PaketEmpfang"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.google.android.gms.wearable.DATA_CHANGED" />
+                <data
+                    android:host="*"
+                    android:pathPrefix="/fitapp/paket"
+                    android:scheme="wear" />
+            </intent-filter>
+        </service>
     </application>
 </manifest>

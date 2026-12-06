@@ -2,6 +2,7 @@ package ch.fitapp.uhr;
 
 import android.Manifest;
 import android.app.Activity;
+import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.graphics.PorterDuff;
@@ -128,6 +129,40 @@ public class UhrActivity extends Activity implements SensorEventListener, DataCl
             trainingOeffnen(false);
             pulsStarten();
         }
+        seiteAusIntent(getIntent());
+    }
+
+    @Override
+    protected void onNewIntent(Intent i) {
+        super.onNewIntent(i);
+        setIntent(i);
+        seiteAusIntent(i);
+    }
+
+    /** Ein Tipp auf eine Kachel öffnet die passende Seite, "starten" beginnt das heutige Training direkt */
+    private void seiteAusIntent(Intent i) {
+        String s = i != null ? i.getStringExtra("seite") : null;
+        if (s == null) {
+            return;
+        }
+        i.removeExtra("seite");
+        if (trainingRahmen != null || paket == null) {
+            return;
+        }
+        if ("starten".equals(s)) {
+            JSONObject t = trainingHeute();
+            if (t != null && !trainingErledigt(t)) {
+                starten(t);
+                return;
+            }
+            s = "training";
+        }
+        int idx = "jetzt".equals(s) ? 1 : "training".equals(s) ? 2 : "essen".equals(s) ? 3 : "woche".equals(s) ? 5 : 0;
+        while (stapel.size() > 1) {
+            View v = stapel.remove(stapel.size() - 1);
+            root.removeView(v);
+        }
+        homeBauen(idx, false);
     }
 
     @Override
@@ -266,6 +301,7 @@ public class UhrActivity extends Activity implements SensorEventListener, DataCl
         }
         paket = p;
         prefs.edit().putString("paket", j).apply();
+        Kachel.aktualisieren(this);
         if (stapel.size() <= 1) {
             homeBauen(home != null ? home.getAktuell() : 0, false);
         }
@@ -712,6 +748,7 @@ public class UhrActivity extends Activity implements SensorEventListener, DataCl
             JSONArray offen = offenHeute();
             offen.put(new JSONObject().put("t", System.currentTimeMillis()).put("kc", f.optInt("kc")).put("pr", f.optInt("pr")));
             prefs.edit().putString("offen", new JSONObject().put("tag", heute()).put("l", offen).toString()).apply();
+            Kachel.aktualisieren(this);
         } catch (Exception ignored) {
         }
         vibrieren(new long[]{0, 30});
@@ -1298,6 +1335,7 @@ public class UhrActivity extends Activity implements SensorEventListener, DataCl
                 senden(ev);
                 String erledigt = prefs.getString("erledigt", "");
                 prefs.edit().putString("erledigt", heute() + ":" + l.optString("day") + ";" + (erledigt.startsWith(heute()) ? erledigt : "")).apply();
+                Kachel.aktualisieren(this);
                 fertigInfo = new JSONObject().put("n", l.optString("n")).put("f", fertig).put("s", satzGesamtVon(l)).put("min", ev.optInt("min"));
                 if (puls != null) {
                     fertigInfo.put("avg", puls.optInt("avg")).put("max", puls.optInt("max"));
