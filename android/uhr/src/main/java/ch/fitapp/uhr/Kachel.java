@@ -110,6 +110,11 @@ public abstract class Kachel extends TileService {
             TileService.getUpdater(c).requestUpdate(KachelWoche.class);
         } catch (Exception ignored) {
         }
+        /* Wear Widgets (ab Wear OS 7) ebenfalls neu zeichnen */
+        try {
+            FitWidgets.aktualisieren(c);
+        } catch (Throwable ignored) {
+        }
     }
 
     // ------------------------------------------------------------------ Grundgerüst (PrimaryLayout)

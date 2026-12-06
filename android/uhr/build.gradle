@@ -1,58 +1,83 @@
 plugins {
     id 'com.android.application'
+    id 'org.jetbrains.kotlin.plugin.compose'
 }
 
 def env = { String name, String fallback -> System.getenv(name) ?: fallback }
 
 /* FitApp für die Galaxy Watch (Wear OS). Gleiche applicationId und gleicher Schlüssel wie die Handy App,
-   sonst reden die beiden nicht miteinander (Wearable Data Layer). */
+   sonst reden die beiden nicht miteinander (Wearable Data Layer).
+   Eigener Bau in uhrbau/ (AGP 9, Kotlin, Compose), weil die Wear Widgets compileSdk 37 brauchen.
+   Werkzeugversionen wie im offiziellen Beispiel android/snippets (wear). */
+kotlin {
+    jvmToolchain(21)
+}
+
 android {
-    namespace 'ch.fitapp.uhr'
-    compileSdk 36
+    namespace = 'ch.fitapp.uhr'
+    compileSdk = 37
+    compileSdkMinor = 2
 
     defaultConfig {
-        applicationId 'ch.fitapp.privat'
-        minSdk 30
-        targetSdk 34
-        versionCode env('VERSION_CODE', '1').toInteger()
-        versionName '1.' + env('VERSION_CODE', '1')
+        applicationId = 'ch.fitapp.privat'
+        minSdk = 33
+        targetSdk = 37
+        versionCode = env('VERSION_CODE', '1').toInteger()
+        versionName = '1.' + env('VERSION_CODE', '1')
     }
 
     signingConfigs {
         release {
-            storeFile file(env('KEYSTORE_PATH', 'fehlt.p12'))
-            storePassword env('KEYSTORE_PASSWORD', '')
-            keyAlias 'fitapp'
-            keyPassword env('KEYSTORE_PASSWORD', '')
-            storeType 'pkcs12'
+            storeFile = file(env('KEYSTORE_PATH', 'fehlt.p12'))
+            storePassword = env('KEYSTORE_PASSWORD', '')
+            keyAlias = 'fitapp'
+            keyPassword = env('KEYSTORE_PASSWORD', '')
+            storeType = 'pkcs12'
         }
     }
 
     buildTypes {
         release {
-            /* Klein halten: ungenutzter Code und Ressourcen fliegen raus */
-            minifyEnabled true
-            shrinkResources true
-            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')
-            signingConfig signingConfigs.release
+            minifyEnabled = false
+            signingConfig = signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_21
+        targetCompatibility = JavaVersion.VERSION_21
+    }
+
+    buildFeatures {
+        compose = true
+    }
+
+    packaging {
+        resources {
+            excludes.add('/META-INF/{AL2.0,LGPL2.1}')
         }
     }
 
     lint {
-        checkReleaseBuilds false
-        abortOnError false
-    }
-
-    compileOptions {
-        sourceCompatibility JavaVersion.VERSION_17
-        targetCompatibility JavaVersion.VERSION_17
+        checkReleaseBuilds = false
+        abortOnError = false
     }
 }
 
 dependencies {
     implementation 'com.google.android.gms:play-services-wearable:19.0.0'
-    /* Widgets (Tiles) auf der Uhr */
+    /* Kacheln (Tiles), ganze Seite */
     implementation 'androidx.wear.tiles:tiles:1.6.2'
     implementation 'androidx.wear.protolayout:protolayout:1.4.2'
     implementation 'androidx.concurrent:concurrent-futures:1.1.0'
+    /* Wear Widgets (Glance und Remote Compose), Versionen wie in der Anleitung von Google */
+    implementation platform('androidx.compose:compose-bom:2026.12.00')
+    implementation 'androidx.compose.runtime:runtime'
+    implementation 'androidx.compose.ui:ui-graphics'
+    implementation 'androidx.compose.remote:remote-creation-compose:1.0.0-alpha25'
+    implementation 'androidx.compose.remote:remote-core:1.0.0-alpha25'
+    implementation 'androidx.glance.wear:wear:1.0.0-alpha24'
+    implementation 'androidx.glance.wear:wear-core:1.0.0-alpha24'
+    implementation 'androidx.wear.compose.remote:remote-material3:1.0.0-alpha17'
+    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0'
 }

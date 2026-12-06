@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<wearwidget-provider
+    description="@string/wg_training_info"
+    group="fitapp"
+    icon="@mipmap/ic_fitapp"
+    label="@string/wg_training"
+    preferredType="SMALL">
+
+    <container
+        type="SMALL"
+        previewImage="@drawable/wg_training_klein" />
+
+    <container
+        type="LARGE"
+        previewImage="@drawable/wg_training_gross" />
+
+</wearwidget-provider>

@@ -13,6 +13,7 @@ import android.hardware.Sensor;
 import android.hardware.SensorEvent;
 import android.hardware.SensorEventListener;
 import android.hardware.SensorManager;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -28,6 +29,7 @@ import android.view.View;
 import android.view.WindowManager;
 import android.view.animation.DecelerateInterpolator;
 import android.view.animation.OvershootInterpolator;
+import android.window.OnBackInvokedDispatcher;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -107,6 +109,7 @@ public class UhrActivity extends Activity implements SensorEventListener, DataCl
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        getOnBackInvokedDispatcher().registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::zurueck);
         prefs = getSharedPreferences("uhr", MODE_PRIVATE);
         DisplayMetrics m = getResources().getDisplayMetrics();
         W = m.widthPixels;
@@ -198,8 +201,8 @@ public class UhrActivity extends Activity implements SensorEventListener, DataCl
         super.onDestroy();
     }
 
-    @Override
-    public void onBackPressed() {
+    /* Zurück Taste: ab Android 13 über OnBackInvokedCallback, weil onBackPressed ab targetSdk 36 nicht mehr kommt */
+    private void zurueck() {
         if (stapel.size() > 1) {
             View oben = stapel.get(stapel.size() - 1);
             if (oben instanceof WischRahmen) {
@@ -207,7 +210,7 @@ public class UhrActivity extends Activity implements SensorEventListener, DataCl
                 return;
             }
         }
-        super.onBackPressed();
+        finish();
     }
 
     // ------------------------------------------------------------------ Stapel: Unterseiten legen sich darüber
@@ -1440,8 +1443,10 @@ public class UhrActivity extends Activity implements SensorEventListener, DataCl
         if (pulsAn || sm == null) {
             return;
         }
-        if (checkSelfPermission(Manifest.permission.BODY_SENSORS) != PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(new String[]{Manifest.permission.BODY_SENSORS}, REQ_PULS);
+        /* Ab Wear OS 6 (API 36) heisst die Erlaubnis für den Puls READ_HEART_RATE, vorher BODY_SENSORS */
+        String erlaubnis = Build.VERSION.SDK_INT >= 36 ? "android.permission.health.READ_HEART_RATE" : Manifest.permission.BODY_SENSORS;
+        if (checkSelfPermission(erlaubnis) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{erlaubnis}, REQ_PULS);
             return;
         }
         Sensor s = sm.getDefaultSensor(Sensor.TYPE_HEART_RATE);

@@ -3,8 +3,11 @@
 
     <uses-feature android:name="android.hardware.type.watch" />
 
-    <!-- Puls während des Trainings -->
-    <uses-permission android:name="android.permission.BODY_SENSORS" />
+    <!-- Puls während des Trainings: bis Wear OS 5 BODY_SENSORS, ab Wear OS 6 READ_HEART_RATE -->
+    <uses-permission
+        android:name="android.permission.BODY_SENSORS"
+        android:maxSdkVersion="35" />
+    <uses-permission android:name="android.permission.health.READ_HEART_RATE" />
     <uses-permission android:name="android.permission.VIBRATE" />
 
     <application
@@ -86,6 +89,73 @@
             <meta-data
                 android:name="androidx.wear.tiles.PREVIEW"
                 android:resource="@drawable/kachel_woche" />
+        </service>
+
+        <!-- Wear Widgets (ab Wear OS 7): klein und gross, stapelbar wie die Samsung Widgets -->
+        <service
+            android:name=".TrainingWidgetService"
+            android:exported="true"
+            android:icon="@mipmap/ic_fitapp"
+            android:label="@string/wg_training"
+            android:permission="com.google.android.wearable.permission.BIND_TILE_PROVIDER">
+            <intent-filter>
+                <action android:name="androidx.glance.wear.action.BIND_WIDGET_PROVIDER" />
+            </intent-filter>
+            <meta-data
+                android:name="androidx.glance.wear.widget.provider"
+                android:resource="@xml/widget_training" />
+        </service>
+        <service
+            android:name=".EssenWidgetService"
+            android:exported="true"
+            android:icon="@mipmap/ic_fitapp"
+            android:label="@string/wg_essen"
+            android:permission="com.google.android.wearable.permission.BIND_TILE_PROVIDER">
+            <intent-filter>
+                <action android:name="androidx.glance.wear.action.BIND_WIDGET_PROVIDER" />
+            </intent-filter>
+            <meta-data
+                android:name="androidx.glance.wear.widget.provider"
+                android:resource="@xml/widget_essen" />
+        </service>
+        <service
+            android:name=".StreakWidgetService"
+            android:exported="true"
+            android:icon="@mipmap/ic_fitapp"
+            android:label="@string/wg_streak"
+            android:permission="com.google.android.wearable.permission.BIND_TILE_PROVIDER">
+            <intent-filter>
+                <action android:name="androidx.glance.wear.action.BIND_WIDGET_PROVIDER" />
+            </intent-filter>
+            <meta-data
+                android:name="androidx.glance.wear.widget.provider"
+                android:resource="@xml/widget_streak" />
+        </service>
+        <service
+            android:name=".JetztWidgetService"
+            android:exported="true"
+            android:icon="@mipmap/ic_fitapp"
+            android:label="@string/wg_jetzt"
+            android:permission="com.google.android.wearable.permission.BIND_TILE_PROVIDER">
+            <intent-filter>
+                <action android:name="androidx.glance.wear.action.BIND_WIDGET_PROVIDER" />
+            </intent-filter>
+            <meta-data
+                android:name="androidx.glance.wear.widget.provider"
+                android:resource="@xml/widget_jetzt" />
+        </service>
+        <service
+            android:name=".UebersichtWidgetService"
+            android:exported="true"
+            android:icon="@mipmap/ic_fitapp"
+            android:label="@string/wg_uebersicht"
+            android:permission="com.google.android.wearable.permission.BIND_TILE_PROVIDER">
+            <intent-filter>
+                <action android:name="androidx.glance.wear.action.BIND_WIDGET_PROVIDER" />
+            </intent-filter>
+            <meta-data
+                android:name="androidx.glance.wear.widget.provider"
+                android:resource="@xml/widget_uebersicht" />
         </service>
 
         <!-- Neue Daten vom Handy auch bei geschlossener App, damit die Widgets aktuell sind -->

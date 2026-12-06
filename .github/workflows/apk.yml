@@ -5,6 +5,7 @@ on:
   push:
     paths:
       - "android/**"
+      - "uhrbau/**"
       - ".github/workflows/apk.yml"
 
 permissions:
@@ -17,16 +18,11 @@ jobs:
       - name: Code holen
         uses: actions/checkout@v4
 
-      - name: Java 17
+      - name: Java 21
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: "17"
-
-      - name: Gradle
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: "8.13"
+          java-version: "21"
 
       - name: Schlüssel vorbereiten
         env:
@@ -39,7 +35,13 @@ jobs:
           fi
           echo "$KS_B64" | tr -d '\r\n ' | base64 -d > "$RUNNER_TEMP/fitapp.p12"
 
-      - name: APK bauen
+      # Handy App: wie bisher mit Gradle 8.13 und AGP 8
+      - name: Gradle für das Handy
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.13"
+
+      - name: Handy APK bauen
         working-directory: android
         env:
           KEYSTORE_PATH: ${{ runner.temp }}/fitapp.p12
@@ -48,9 +50,26 @@ jobs:
           OWNER: ${{ github.repository_owner }}
           REPO: ${{ github.event.repository.name }}
         run: |
+          set -o pipefail
           export APP_URL="https://${OWNER,,}.github.io/${REPO}/"
           echo "App Adresse: $APP_URL"
-          gradle :app:assembleRelease :uhr:assembleRelease --no-daemon --stacktrace
+          gradle :app:assembleRelease --no-daemon --stacktrace 2>&1 | tee "$RUNNER_TEMP/handy.log"
+
+      # Uhr App: eigener Bau mit Gradle 9 und AGP 9, weil die Wear Widgets compileSdk 37 brauchen
+      - name: Gradle für die Uhr
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.8.2"
+
+      - name: Uhr APK bauen
+        working-directory: uhrbau
+        env:
+          KEYSTORE_PATH: ${{ runner.temp }}/fitapp.p12
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          VERSION_CODE: ${{ github.run_number }}
+        run: |
+          set -o pipefail
+          gradle :uhr:assembleRelease --no-daemon --stacktrace 2>&1 | tee "$RUNNER_TEMP/uhr.log"
 
       - name: Als Release veröffentlichen
         env:
@@ -63,3 +82,26 @@ jobs:
             --title "FitApp Version ${{ github.run_number }}" \
             --notes "FitApp.apk aufs Handy. FitApp_Uhr.apk mit ADB auf die Galaxy Watch." \
             --latest
+
+      # Schlägt etwas fehl, landet das Protokoll öffentlich lesbar im Release "bau-log" (ohne Geheimnisse, Gradle gibt keine aus)
+      - name: Fehlerprotokoll ablegen
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KS_PW: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          cd "$RUNNER_TEMP"
+          ls *.log 2>/dev/null || echo "kein Protokoll" > leer.log
+          for f in *.log; do tail -c 900000 "$f" > "kurz_$f"; done
+          # Sicherheit: das Passwort darf nie im öffentlichen Protokoll stehen
+          python3 - <<'PY'
+          import os, glob
+          pw = os.environ.get("KS_PW", "")
+          for f in glob.glob("kurz_*.log"):
+              t = open(f, errors="replace").read()
+              if pw:
+                  t = t.replace(pw, "***")
+              open(f, "w").write(t)
+          PY
+          gh release delete bau-log --repo "${{ github.repository }}" --yes --cleanup-tag || true
+          gh release create bau-log kurz_*.log --repo "${{ github.repository }}" --title "Bau Protokoll ${{ github.run_number }}" --notes "Fehlerprotokoll des letzten fehlgeschlagenen Baus" --prerelease --latest=false

@@ -1,0 +1,18 @@
+pluginManagement {
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+/* Eigener Bau nur für die Uhr App. Der Code liegt weiter in android/uhr. */
+rootProject.name = "FitAppUhr"
+include ":uhr"
+project(":uhr").projectDir = file("../android/uhr")

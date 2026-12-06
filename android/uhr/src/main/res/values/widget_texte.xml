@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wg_training">FitApp Training</string>
+    <string name="wg_training_info">Training von heute, Ring zeigt die Woche. Tippen startet das Training.</string>
+    <string name="wg_essen">FitApp Essen</string>
+    <string name="wg_essen_info">Kalorien und Protein von heute.</string>
+    <string name="wg_streak">FitApp Streak</string>
+    <string name="wg_streak_info">Deine Streak und die Woche.</string>
+    <string name="wg_jetzt">FitApp Jetzt</string>
+    <string name="wg_jetzt_info">Was laut Tagesplan gerade dran ist.</string>
+    <string name="wg_uebersicht">FitApp Übersicht</string>
+    <string name="wg_uebersicht_info">Training, Kalorien, Streak und was als Nächstes kommt.</string>
+</resources>
