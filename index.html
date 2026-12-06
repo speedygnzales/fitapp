@@ -1150,7 +1150,7 @@ const COOP_MEALS = [
 const KATS = { chips: 'Chips & Salziges', nuesse: 'Nüsse & Trockenfrüchte', riegel: 'Riegel', protein: 'Proteinprodukte', suesses: 'Süsses', milch: 'Joghurt & Milchprodukte', fruechte: 'Früchte' };
 
 /* ======================================================= Trainingsplan */
-const PLAN_V = 13;
+const PLAN_V = 14;
 /* Nacken halten, gleich in allen Krafttagen */
 const NACKEN_VH = { id: 'a6', name: 'Nacken halten: vorne und hinten', sets: 1, ziel: '2 Mal 10 s vorne, 2 Mal 10 s hinten', pause: 0, einheit: 'Sek', soll: 10, kg: false, how: 'Aufrecht sitzen, Kopf gerade, Blick nach vorne. Beide Hände an die Stirn legen und den Kopf 10 s leicht nach vorne gegen die Hände drücken, ohne dass er sich bewegt. Dann Hände an den Hinterkopf und 10 s nach hinten drücken. Jede Richtung 2 Mal. Nur so viel Druck, dass es anstrengt, nie ruckartig, nie Schmerz.', easy: 'Weniger Druck, nur 5 s halten.', vid: 'isometric neck exercise front and back', bild: 'Isometric_Neck_Exercise_-_Front_And_Back', mus: 'Nacken', teile: [{ n: 'Vorne' }, { n: 'Hinten' }, { n: 'Vorne' }, { n: 'Hinten' }] };
 const NACKEN_S = { id: 'a7', name: 'Nacken halten: seitlich', sets: 1, ziel: '2 Mal 10 s pro Seite', pause: 0, einheit: 'Sek', soll: 10, kg: false, how: 'Linke Hand an die linke Kopfseite und den Kopf 10 s nach links gegen die Hand drücken, ohne dass er sich bewegt. Dann rechts. Jede Seite 2 Mal. Schultern bleiben locker unten.', easy: 'Weniger Druck, nur 5 s halten.', vid: 'isometric neck exercise sides', bild: 'Isometric_Neck_Exercise_-_Sides', mus: 'Nacken seitlich', teile: [{ n: 'Links' }, { n: 'Rechts' }, { n: 'Links' }, { n: 'Rechts' }] };
@@ -1246,6 +1246,77 @@ const PLAN_OMAR_TAGE = [
     { id: 'm3', name: 'Unterarmstütz', sets: 3, ziel: '30 s', pause: 30, einheit: 'Sek', soll: 30, kg: false, how: '', easy: '', vid: 'forearm plank form', bild: 'Plank', mus: 'Bauch, Rumpf' }
   ] }
 ];
+/* ======================================================= Fester Wochenplan ab 07.12.2026
+   Jede Woche gleich, jeden Tag ein Training. Drei Arten, benannt nach dem, was trainiert wird:
+   Rücken (ziehen), Beine, Brust (drücken). Mo Rücken, Di Beine, Mi Brust zuhause, Do Rücken und Fr Beine im Schulfitness,
+   Sa Brust zuhause, So Spaziergang. Jeder Muskel 2 Mal pro Woche. Ausfallendes Gym: dieselbe Art zuhause (ersatz).
+   Bekannte Übungen behalten ihre id, damit Vorschläge und Steigerung aus deinem Verlauf weiterlaufen. */
+function uebungAlt(id, over) {
+  for (const d of PLAN_OMAR_TAGE.concat([{ ex: [MINI_RUDERN_ALT] }])) { const e = d.ex.find(x => x.id === id); if (e) return Object.assign(clone(e), over || {}); }
+  throw new Error('Übung fehlt: ' + id);
+}
+const NACKEN_PAAR = () => [clone(NACKEN_VH), clone(NACKEN_S)];
+const PLAN_WOCHE_TAGE = () => [
+  { id: 'RZ', name: 'Rücken zuhause', title: 'Rücken, Bizeps, Nacken', wds: [1], ex: [
+    { id: 'r0', name: 'Aufwärmen', sets: 1, ziel: '3 Min', pause: 0, einheit: 'Min', soll: 3, kg: false, how: '1 Min auf der Stelle marschieren. 10 Mal Armkreisen vorwärts und 10 Mal rückwärts. 10 Mal die Schultern nach hinten rollen. Dann 1 leichter Satz Rucksack Rudern mit 10 Wiederholungen.', easy: '', vid: 'upper body warm up at home', bild: 'Arm_Circles', mus: 'Schultern, Rücken' },
+    uebungAlt('k4', { sets: 4, ziel: '10 bis 15, Rucksack 8 bis 12 kg', pause: 90, kgSoll: 8, how: 'Rucksack schwer packen (Bücher, Wasserflaschen). Oberkörper fast waagrecht vorbeugen, Knie leicht gebeugt, Rücken gerade. Rucksack zum Bauchnabel ziehen, Schulterblätter zusammen, oben 1 s halten, 2 s runter. Aufhören, wenn noch 1 bis 2 sauber gehen würden.' }),
+    { id: 'r2', name: 'Einarmiges Rucksack Rudern', sets: 3, ziel: '10 bis 15 pro Seite', pause: 60, einheit: 'Wdh', soll: 10, kg: true, kgSoll: 8, how: 'Rucksack an einem Träger greifen. Linkes Knie und linke Hand aufs Bett, Rücken gerade wie ein Tisch. Rucksack mit rechts zur Hüfte ziehen, Ellbogen nah am Körper, oben 1 s halten, langsam runter. Alle Wiederholungen, dann die andere Seite.', easy: 'Weniger Gewicht im Rucksack.', vid: 'one arm row at home bed', bild: 'One-Arm_Dumbbell_Row', bildHinweis: 'Bild mit Hantel, du nimmst den Rucksack.', mus: 'Latissimus, Rücken Mitte, Bizeps' },
+    { id: 'r3', name: 'YTW liegend', sets: 3, ziel: '8 pro Buchstabe', pause: 45, einheit: 'Wdh', soll: 8, kg: false, how: 'Bauchlage, Stirn auf ein gefaltetes Handtuch, Daumen zeigen nach oben. Arme als Y gestreckt anheben, 2 s halten, senken, 8 Mal. Dann als T zur Seite, dann als W mit gebeugten Ellbogen. Schulterblätter immer zusammen und nach unten ziehen. Genau diese Muskeln holen die Schultern beim Gamen nach hinten.', easy: 'Nur 1 s halten.', vid: 'prone YTW raises', bild: '', mus: 'oberer Rücken, hintere Schulter, Haltung' },
+    { id: 'r4', name: 'Superman', sets: 3, ziel: '12 bis 15, oben 2 s halten', pause: 45, einheit: 'Wdh', soll: 12, kg: false, how: 'Bauchlage, Arme nach vorne gestreckt. Arme, Brust und Beine gleichzeitig leicht anheben, 2 s halten, langsam ablegen. Blick zum Boden, Nacken lang.', easy: 'Nur Arme und Brust anheben.', vid: 'superman exercise form', bild: 'Superman', mus: 'unterer Rücken, Po' },
+    { id: 'r5', name: 'Rucksack Bizeps Curls', sets: 3, ziel: '10 bis 15', pause: 60, einheit: 'Wdh', soll: 10, kg: true, kgSoll: 5, how: 'Rucksack mit beiden Händen am Griff oder an den Trägern vor den Oberschenkeln halten, Handflächen nach vorne. Ellbogen bleiben am Körper. Rucksack zur Brust heben, 2 s runter. Nicht schwingen.', easy: 'Weniger Gewicht im Rucksack.', vid: 'backpack bicep curl', bild: 'Barbell_Curl', bildHinweis: 'Bild mit Stange, du nimmst den Rucksack.', mus: 'Bizeps' },
+    uebungAlt('kn', { pause: 0 })
+  ].concat(NACKEN_PAAR()) },
+  { id: 'BZ', name: 'Beine zuhause', title: 'Beine, Po, Bauch', wds: [2], ex: [
+    { id: 'z0', name: 'Aufwärmen', sets: 1, ziel: '3 Min', pause: 0, einheit: 'Min', soll: 3, kg: false, how: '1 Min auf der Stelle marschieren. 10 Mal ein Bein vor und zurück pendeln, dann das andere. 15 Kniebeugen ohne Gewicht. 10 Glute Bridges.', easy: '', vid: 'lower body warm up at home', bild: 'Bodyweight_Squat', mus: 'Beine, Hüfte' },
+    uebungAlt('b1', { sets: 4, ziel: '8 bis 12 pro Bein, Rucksack auf dem Rücken', pause: 90, kg: true, kgSoll: 8, how: 'Rucksack auf den Rücken. Hinterer Fuss auf Bett oder Sofa, vorderer Fuss weit vorne. Hinteres Knie Richtung Boden senken, 2 s runter, kraftvoll hoch. Erst alle Wiederholungen mit einem Bein, dann direkt das andere. Aufhören, wenn noch 1 bis 2 sauber gehen würden.', easy: 'Ohne Rucksack.' }),
+    { id: 'z2', name: 'Einbeiniges Kreuzheben mit Rucksack', sets: 3, ziel: '8 bis 12 pro Bein', pause: 60, einheit: 'Wdh', soll: 8, kg: true, kgSoll: 8, how: 'Rucksack in der rechten Hand, mit der linken Hand leicht an der Wand abstützen. Auf dem linken Bein stehen, Knie leicht gebeugt. Oberkörper nach vorne kippen, das rechte Bein geht gestreckt nach hinten, bis es hinten im linken Oberschenkel zieht. Rücken gerade. Langsam wieder hoch. Dann die Seiten tauschen.', easy: 'Beide Beine am Boden, normales Kreuzheben mit Rucksack.', vid: 'single leg romanian deadlift backpack', bild: 'Kettlebell_One-Legged_Deadlift', bildHinweis: 'Bild mit Kettlebell, du nimmst den Rucksack.', mus: 'Oberschenkel hinten, Po' },
+    uebungAlt('kb', { sets: 3, pause: 75, kgSoll: 8 }),
+    { id: 'z4', name: 'Einbeinige Glute Bridge', sets: 3, ziel: '10 bis 15 pro Bein', pause: 45, einheit: 'Wdh', soll: 10, kg: false, how: 'Rückenlage, ein Fuss aufgestellt, das andere Bein gestreckt in der Luft. Über die Ferse die Hüfte hochdrücken, bis der Körper von Knie bis Schulter gerade ist. Oben 1 s, Po fest anspannen, langsam runter.', easy: 'Beide Füsse am Boden.', vid: 'single leg glute bridge', bild: 'Single_Leg_Glute_Bridge', mus: 'Po, Oberschenkel hinten' },
+    { id: 'z5', name: 'Einbeiniges Wadenheben', sets: 3, ziel: '12 bis 20 pro Bein', pause: 45, einheit: 'Wdh', soll: 12, kg: false, how: 'Auf eine Treppenstufe stellen, die Ferse hängt frei, mit einer Hand an der Wand festhalten. Auf einem Bein ganz hoch auf die Zehen, 1 s halten, langsam ganz tief runter.', easy: 'Beide Beine gleichzeitig.', vid: 'single leg calf raise on step', bild: 'Standing_Calf_Raises', mus: 'Waden' },
+    { id: 'z6', name: 'Beinheben liegend', sets: 3, ziel: '10 bis 15', pause: 45, einheit: 'Wdh', soll: 10, kg: false, how: 'Rückenlage, Hände unter den Po, unterer Rücken bleibt am Boden. Gestreckte Beine bis senkrecht heben, 3 s runter, knapp über dem Boden stoppen.', easy: 'Knie anwinkeln.', vid: 'lying leg raise form', bild: 'Flat_Bench_Lying_Leg_Raise', bildHinweis: 'Bild auf der Bank, du liegst am Boden.', mus: 'Bauch unten' }
+  ] },
+  { id: 'PZ', name: 'Brust zuhause', title: 'Brust, Schultern, Trizeps', wds: [3, 6], ex: [
+    { id: 'p0', name: 'Aufwärmen', sets: 1, ziel: '3 Min', pause: 0, einheit: 'Min', soll: 3, kg: false, how: '1 Min auf der Stelle marschieren. 10 Mal Armkreisen vorwärts und 10 Mal rückwärts. 10 Liegestütze an der Bettkante. 5 langsame Pike Liegestütze.', easy: '', vid: '2 minute warm up before push ups', bild: 'Arm_Circles', mus: 'Schultern, Brust' },
+    uebungAlt('kl', { sets: 4, pause: 90 }),
+    uebungAlt('a3', { sets: 3, ziel: '6 bis 10', soll: 6, pause: 90 }),
+    uebungAlt('a4', { sets: 3, ziel: '8 bis 15', soll: 8, pause: 60, how: 'Hände direkt unter den Schultern, Ellbogen streifen beim Runtergehen den Körper. Körper gerade, Brust bis knapp über den Boden. Aufhören, wenn noch 1 bis 2 sauber gehen würden.' }),
+    { id: 'p4', name: 'Seitheben mit Wasserflaschen', sets: 3, ziel: '12 bis 20, je eine volle 1,5 L Flasche', pause: 45, einheit: 'Wdh', soll: 12, kg: false, how: 'In jeder Hand eine volle 1,5 L Flasche. Ellbogen leicht gebeugt, Arme seitlich bis auf Schulterhöhe heben, oben kurz halten, 2 s runter. Schultern bleiben unten, nicht schwingen.', easy: '0,5 L Flaschen.', vid: 'lateral raise form', bild: 'Side_Lateral_Raise', bildHinweis: 'Bild mit Hanteln, du nimmst Flaschen.', mus: 'Schultern seitlich' },
+    { id: 'p5', name: 'Rucksack Trizeps über Kopf', sets: 3, ziel: '10 bis 15', pause: 60, einheit: 'Wdh', soll: 10, kg: true, kgSoll: 5, how: 'Aufrecht stehen, Bauch fest. Rucksack mit beiden Händen am Griff hinter dem Kopf, Ellbogen zeigen nach oben und bleiben eng. Unterarme strecken, bis die Arme gerade über dem Kopf sind. Langsam zurück.', easy: 'Weniger Gewicht im Rucksack.', vid: 'overhead triceps extension backpack', bild: 'Standing_Dumbbell_Triceps_Extension', bildHinweis: 'Bild mit Hantel, du nimmst den Rucksack.', mus: 'Trizeps' },
+    uebungAlt('ku', { sets: 3, ziel: '45 bis 60 s', soll: 45, pause: 45 })
+  ].concat(NACKEN_PAAR()) },
+  /* Schulfitness: Hanteln, Langhantel, Latzug, Klimmzugstange, Bank. Gewicht so, dass noch 1 bis 2 sauber gehen würden. */
+  { id: 'RG', name: 'Rücken Gym', title: 'Rücken, Bizeps, Nacken', wds: [4], ersatz: 'RZ', ex: [
+    { id: 'g0', name: 'Aufwärmen', sets: 1, ziel: '5 Min', pause: 0, einheit: 'Min', soll: 5, kg: false, how: '3 Min locker auf Velo oder Rudergerät. 10 Mal Armkreisen vorwärts und rückwärts. Dann 1 leichter Satz Latzug mit 15 Wiederholungen.', easy: '', vid: 'upper body warm up gym', bild: 'Arm_Circles', mus: 'ganzer Körper' },
+    uebungAlt('ga2', { sets: 4, ziel: '8 bis 12', pause: 90 }),
+    uebungAlt('gb3', { sets: 3 }),
+    uebungAlt('ga4', { sets: 3, ziel: '10 bis 12 pro Seite' }),
+    { id: 'g4', name: 'Reverse Flys sitzend', sets: 3, ziel: '12 bis 15, kg je Hand', pause: 60, einheit: 'Wdh', soll: 12, kg: true, kgSoll: 4, how: 'Auf die Bankkante sitzen, Oberkörper auf die Oberschenkel vorbeugen, die Hanteln hängen hinter den Waden. Arme leicht gebeugt seitlich bis auf Schulterhöhe heben, Schulterblätter zusammen, 2 s runter. Leichtes Gewicht, saubere Bewegung. Gut gegen runde Schultern vom Gamen.', easy: 'Leichtere Hanteln.', vid: 'seated bent over rear delt fly', bild: 'Seated_Bent-Over_Rear_Delt_Raise', mus: 'hintere Schulter, oberer Rücken' },
+    { id: 'g5', name: 'Kurzhantel Bizeps Curls', sets: 3, ziel: '8 bis 12, kg je Hand', pause: 60, einheit: 'Wdh', soll: 8, kg: true, kgSoll: 8, how: 'Aufrecht stehen, Hanteln neben dem Körper, Handflächen nach vorne. Ellbogen bleiben am Körper. Hoch bis zur Schulter, 2 s runter. Nicht mit dem Oberkörper schwingen.', easy: 'Leichtere Hanteln.', vid: 'dumbbell bicep curl form', bild: 'Dumbbell_Bicep_Curl', mus: 'Bizeps' },
+    uebungAlt('ga5', { sets: 3 })
+  ].concat(NACKEN_PAAR()) },
+  { id: 'BG', name: 'Beine Gym', title: 'Beine, Po, Bauch', wds: [5], ersatz: 'BZ', ex: [
+    { id: 'h0', name: 'Aufwärmen', sets: 1, ziel: '5 Min', pause: 0, einheit: 'Min', soll: 5, kg: false, how: '3 Min locker auf dem Velo. 15 Kniebeugen ohne Gewicht, 10 Glute Bridges. Dann 1 leichter Satz Goblet Squat mit 10 Wiederholungen.', easy: '', vid: 'lower body warm up gym', bild: 'Bodyweight_Squat', mus: 'ganzer Körper' },
+    uebungAlt('gb1', { sets: 4, pause: 120 }),
+    uebungAlt('gb2', { sets: 3, pause: 120 }),
+    uebungAlt('gb4', { sets: 3 }),
+    { id: 'h4', name: 'Wadenheben mit Kurzhanteln', sets: 3, ziel: '12 bis 20, kg je Hand', pause: 45, einheit: 'Wdh', soll: 12, kg: true, kgSoll: 10, how: 'In jeder Hand eine Hantel, die Fussballen auf einer Hantelscheibe oder Stufe, Fersen frei. Ganz hoch auf die Zehen, 1 s halten, langsam ganz tief runter.', easy: 'Ohne Hanteln.', vid: 'dumbbell standing calf raise', bild: 'Standing_Dumbbell_Calf_Raise', mus: 'Waden' },
+    uebungAlt('gb5', { sets: 3, ziel: '30 s pro Seite', soll: 30 })
+  ] },
+  { id: 'L', name: 'Spaziergang', title: '7000 Schritte', wds: [0], ex: [
+    uebungAlt('l1', { how: 'Zügig gehen, Handy in der Tasche. Sonntag ist Erholung für die Muskeln, das Gehen hält die Streak und hilft beim Fett verlieren.' })
+  ] }
+];
+const STEIG_WOCHE = {
+  k4: { rmin: 10, rmax: 15, kg: 2 }, r2: { rmin: 10, rmax: 15, kg: 2 }, r3: { rmin: 8, rmax: 12, stufe: 'mit einer vollen 0,5 L Flasche in jeder Hand' },
+  r4: { rmin: 12, rmax: 20, stufe: 'oben 4 s halten' }, r5: { rmin: 10, rmax: 15, kg: 1 }, kn: null,
+  b1: { rmin: 8, rmax: 12, kg: 2 }, z2: { rmin: 8, rmax: 12, kg: 2 }, kb: { rmin: 12, rmax: 20, kg: 2 }, z4: { rmin: 10, rmax: 15, stufe: 'Schultern aufs Bett, Hüfte tiefer starten' },
+  z5: { rmin: 12, rmax: 20, stufe: 'Rucksack auf den Rücken' }, z6: { rmin: 10, rmax: 15, stufe: 'Hüfte am Ende vom Boden heben' },
+  kl: { rmin: 10, rmax: 20, stufe: 'Füsse aufs Bett legen' }, a3: { rmin: 6, rmax: 10, stufe: 'Füsse aufs Bett, Hüfte höher' }, a4: { rmin: 8, rmax: 15, stufe: 'Füsse aufs Bett legen' },
+  p4: { rmin: 12, rmax: 20, stufe: 'Rucksack einarmig, eine Seite nach der anderen' }, p5: { rmin: 10, rmax: 15, kg: 1 },
+  ga2: { rmin: 8, rmax: 12, kg: 2.5 }, gb3: { rmin: 3, rmax: 6, stufe: 'erst ein echter Klimmzug, dann die Negativen' }, ga4: { rmin: 10, rmax: 12, kg: 2 },
+  g4: { rmin: 12, rmax: 15, kg: 1 }, g5: { rmin: 8, rmax: 12, kg: 1 }, ga5: { rmin: 8, rmax: 12, stufe: 'Beine gestreckt heben' },
+  gb1: { rmin: 8, rmax: 12, kg: 2 }, gb2: { rmin: 8, rmax: 10, kg: 2.5 }, gb4: { rmin: 10, rmax: 12, kg: 2 }, h4: { rmin: 12, rmax: 20, kg: 2 }
+};
 /* ======================================================= Stundenplan (bisher), Grundlage für das alte Profil */
 /* Gel jeden Abend, er verträgt es (19.10.). Brennt oder schuppt die Haut: 3 Tage Pause, dann jeden zweiten Abend. */
 const ABEND_GEL = 'PC aus. Gesicht mit dem schäumenden Reinigungsgel, trocknen, CeraVe Anti Unreinheiten Gel dünn. Glas Wasser ans Bett';
@@ -1353,6 +1424,77 @@ const OMAR_WOCHE = [
       ['20:10', ABEND_GEL + '. Handy für den Wecker auf die andere Seite des Zimmers', 'pflege'],
       ['20:30', 'Licht aus. Morgen 04:50', 'schlaf']] }
 ];
+/* Tagesplan zum festen Wochenplan: kein Morgen Training mehr, dafür jeden Tag ein volles Training zu einer festen Zeit.
+   Arbeitstage: 05:05 auf (15 Min mehr Schlaf), Training direkt beim Heimkommen um 17:00, vor dem Gaming. */
+const MORGEN_FEST = (auf, handy, start, rest) => [WECKER(auf, handy),
+  [start, 'Licht an, Glas Wasser trinken, 10 Mal Kinn zurück an der Wand', 'schlaf']].concat(rest);
+const MORGEN_ARBEIT_FEST = () => MORGEN_FEST('05:05', '05:07', '05:08', [
+  ['05:10', 'Duschen, Gesicht mit dem schäumenden Reinigungsgel', 'pflege'],
+  ['05:17', 'Anziehen. Whey mit Milch in die Flasche, Skyr für den Nachmittag einpacken', 'essen'],
+  ['05:21', 'Rasieren, wenn heute dran (alle 2 bis 3 Tage): Haut straff, langsam, wenig Druck', 'pflege'],
+  ['05:25', 'Puffer: Zähne, Schuhe, Tasche', 'frei'],
+  ['05:28', 'Raus, 8 Min zum Bahnhof', 'arbeit'],
+  ['05:38', 'Zug: Shake trinken, das ist dein Frühstück. Am Fenster sitzen, Licht macht wach', 'essen'],
+  ['06:30', 'Arbeit', 'arbeit']]);
+const MORGEN_SCHULE_FEST = einpacken => MORGEN_FEST('05:20', '05:22', '05:23', [
+  ['05:35', 'Duschen, Gesicht mit dem schäumenden Reinigungsgel', 'pflege'],
+  ['05:45', 'Anziehen, Shake mit Milch trinken, das ist dein Frühstück. ' + einpacken + ' einpacken, Sportsachen nicht vergessen', 'essen'],
+  ['05:50', 'Rasieren, wenn heute dran (alle 2 bis 3 Tage): Haut straff, langsam, wenig Druck', 'pflege'],
+  ['05:57', 'Zeit für dich. Heute fährst du später', 'frei'],
+  ['06:30', 'Raus zur Berufsschule', 'arbeit'],
+  ['07:30', 'Schule', 'arbeit']]);
+const ABEND_FEST = (lichtAus, pc, notiz) => [
+  ['17:00', 'Zuhause. Direkt {tag}, etwa {min} Min. Sportsachen an, nicht zuerst aufs Sofa', 'training'],
+  ['__DUSCHE__', 'Duschen', 'pflege'],
+  ['18:00', 'Gaming mit den Jungs. Rücken an die Lehne, Bildschirm auf Augenhöhe', 'frei']].concat(ABEND_REST(lichtAus, pc, notiz));
+const WOCHE_FEST = () => [
+  { k: 'Mo', name: 'Montag', art: '{tag}', items: MORGEN_ARBEIT_FEST().concat(MITTAG_ARBEIT, ABEND_FEST('20:45', '20:25', '8 Stunden 20 bis 05:05')) },
+  { k: 'Di', name: 'Dienstag', art: '{tag}', items: MORGEN_ARBEIT_FEST().concat(MITTAG_ARBEIT, ABEND_FEST('20:45', '20:25', '8 Stunden 20 bis 05:05')) },
+  { k: 'Mi', name: 'Mittwoch', art: '{tag}', items: MORGEN_ARBEIT_FEST().concat(MITTAG_ARBEIT, ABEND_FEST('21:00', '20:40', '8 Stunden 20 bis 05:20')) },
+  { k: 'Do', name: 'Donnerstag', art: '{tag}', items: MORGEN_SCHULE_FEST('Mittag und Skyr').concat([
+      ['12:00', 'Mittag in der Pause', 'essen'],
+      ['12:45', 'Schule', 'arbeit'],
+      ['16:15', 'Schulschluss. Direkt ins Schulfitness: {tag}, etwa {min} Min', 'training'],
+      ['__DO_DUSCHE__', 'Duschen und ab nach Hause', 'arbeit'],
+      ['__DO_HEIM__', 'Zuhause. Gym ausgefallen? Dann jetzt {ersatz}. Erst danach Gaming', 'training'],
+      ['__DO_GAME__', 'Gaming mit den Jungs', 'frei']].concat(ABEND_REST('21:00', '20:40', '8 Stunden 20 bis 05:20'))) },
+  { k: 'Fr', name: 'Freitag', art: '{tag}', items: MORGEN_SCHULE_FEST('Skyr').concat([
+      ['09:30', 'Snack in der Pause: Skyr', 'essen'],
+      ['09:40', 'Schule', 'arbeit'],
+      ['11:45', 'Schulschluss. Direkt ins Schulfitness: {tag}, etwa {min} Min', 'training'],
+      ['__FR_DUSCHE__', 'Duschen und ab nach Hause', 'arbeit'],
+      ['__FR_HEIM__', 'Zuhause, Mittag mit viel Protein', 'essen'],
+      ['__FR_FREI__', 'Freizeit, Wochenende fängt an. Gym ausgefallen? Dann jetzt {ersatz}. Erst danach Gaming', 'frei'],
+      ['18:00', 'Gaming mit den Jungs', 'frei'],
+      ['19:00', 'Abendessen, Game pausieren. Dazu {supps}. ' + DESSERT, 'essen'],
+      ['19:40', 'Gaming', 'frei'],
+      ['00:40', ABEND_GEL, 'pflege'],
+      ['01:00', 'Licht aus. Morgen ausschlafen bis 10:00', 'schlaf']]) },
+  { k: 'Sa', name: 'Samstag', art: '{tag}', items: [
+      ['10:00', 'Aufstehen, ein Glas Wasser, 10 Mal Kinn zurück an der Wand', 'schlaf'],
+      ['10:05', 'Gesicht mit dem schäumenden Reinigungsgel, trocknen, rasieren wenn dran', 'pflege'],
+      ['10:30', 'Cheat Day: iss, worauf du Lust hast', 'essen'],
+      ['11:00', 'Training: {tag}, etwa {min} Min', 'training'],
+      ['__SA_DUSCHE__', 'Duschen, dann Freizeit', 'frei'],
+      ['14:00', 'Raus, 7000 Schritte', 'frei'],
+      ['16:00', 'Freizeit und Gaming', 'frei'],
+      ['19:00', 'Abendessen. Dazu {supps}', 'essen'],
+      ['19:40', 'Freizeit und Gaming', 'frei'],
+      ['23:40', ABEND_GEL, 'pflege'],
+      ['00:00', 'Licht aus. Morgen 09:00', 'schlaf']] },
+  { k: 'So', name: 'Sonntag', art: 'Spaziergang', items: [
+      ['09:00', 'Aufstehen, ein Glas Wasser, 10 Mal Kinn zurück an der Wand', 'schlaf'],
+      ['09:30', 'Erste Mahlzeit mit Protein. Ab heute wieder normal essen', 'essen'],
+      ['10:00', 'Spaziergang, 7000 Schritte. Das ist heute dein Training, Muskeln erholen sich', 'training'],
+      ['11:00', 'Duschen, Gesicht waschen, rasieren wenn dran', 'pflege'],
+      ['11:30', 'Freizeit', 'frei'],
+      ['18:00', 'Foto von der Stirn. Einkaufsliste an die Eltern: Milch und Skyr für die Woche', 'pflege'],
+      ['18:15', 'Freizeit', 'frei'],
+      ['19:00', 'Abendessen. Dazu {supps}', 'essen'],
+      ['19:40', 'Freizeit', 'frei'],
+      ['20:25', ABEND_GEL + '. Handy für den Wecker auf die andere Seite des Zimmers', 'pflege'],
+      ['20:45', 'Licht aus. Morgen 05:05', 'schlaf']] }
+];
 const STEIG_ALT = {
   kb: { rmin: 12, rmax: 20, kg: 2 }, kl: { rmin: 10, rmax: 20, stufe: 'Füsse aufs Bett legen' }, k4: { rmin: 10, rmax: 15, kg: 2 },
   a1: { rmin: 8, rmax: 12, stufe: 'Füsse aufs Bett legen' }, c2: { rmin: 8, rmax: 12, stufe: 'Füsse aufs Bett legen' },
@@ -1369,30 +1511,38 @@ const MINI_RUDERN_ALT = { id: 'k4', name: 'Rucksack Rudern', sets: 3, ziel: '10 
    Gespeichert nur auf diesem Handy (LS profil). Ein Profil kommt als JSON, zum Beispiel von Claude, und wird streng geprüft.
    Wer die App schon vorher benutzt hat, bekommt beim ersten Start einmal sein bisheriges Profil (alt). */
 const PROFIL_FORMAT = 'fitapp-profil';
-/* Version des alten Profils. Steigt sie, bekommt das alte Profil einmal den neuen Stand (2: Phasen bis zu den vollen Tagen A, B, C, 3: Gym A und Gym B, 4: Morgen Training mit echtem Reiz und kürzerer Weg, 5: neue ids im Morgen Training, 6: volle Woche sofort, Nacken jeden Tag). */
-const ALT_V = 6;
+/* Version des alten Profils. Steigt sie, bekommt das alte Profil einmal den neuen Stand (7: fester Wochenplan Rücken, Beine, Brust, jeden Tag, ohne Phasen und Nachholen, 2: Phasen bis zu den vollen Tagen A, B, C, 3: Gym A und Gym B, 4: Morgen Training mit echtem Reiz und kürzerer Weg, 5: neue ids im Morgen Training, 6: volle Woche sofort, Nacken jeden Tag). */
+const ALT_V = 7;
 const WT_LANG = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
 const WO_KURZ = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
 const WO_LANG = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'];
 const KINDS = ['training', 'essen', 'arbeit', 'frei', 'schlaf', 'pflege'];
 const FIGUR_IDS = ['gehen', 'hocke', 'kinn', 'kniewand', 'openbook', 'pike', '9090'];
-const EN_ALT = { GA: 'Gym upper body', GB: 'Gym legs & back', A: 'Chest & shoulders', B: 'Legs & back', C: 'Full body', J: 'Mobility', L: 'Walk', K: 'Morning workout', W: 'Weekend workout' };
+const EN_ALT = { RZ: 'Back at home', BZ: 'Legs at home', PZ: 'Chest at home', RG: 'Back at the gym', BG: 'Legs at the gym', GA: 'Gym upper body', GB: 'Gym legs & back', A: 'Chest & shoulders', B: 'Legs & back', C: 'Full body', J: 'Mobility', L: 'Walk', K: 'Morning workout', W: 'Weekend workout' };
 
+/* Uhrzeit plus Minuten, auf 5 Minuten aufgerundet */
+function zeitPlus(hhmm, min) { const [h, m] = hhmm.split(':').map(Number); let t = Math.ceil((h * 60 + m + min) / 5) * 5; t %= 1440; return String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0'); }
 function altProfil() {
   const woche = {};
-  OMAR_WOCHE.forEach(d => {
+  const tage = PLAN_WOCHE_TAGE();
+  const dauer = id => dauerMin(tage.find(d => d.id === id));
+  /* Zeiten nach dem Training kommen aus der Dauer, damit der Tagesplan immer zum Training passt */
+  const doD = zeitPlus('16:15', dauer('RG')), frD = zeitPlus('11:45', dauer('BG'));
+  const platz = { Mo: { __DUSCHE__: zeitPlus('17:00', dauer('RZ')) }, Di: { __DUSCHE__: zeitPlus('17:00', dauer('BZ')) }, Mi: { __DUSCHE__: zeitPlus('17:00', dauer('PZ')) },
+    Do: { __DO_DUSCHE__: doD, __DO_HEIM__: zeitPlus(doD, 65), __DO_GAME__: zeitPlus(doD, 70) },
+    Fr: { __FR_DUSCHE__: frD, __FR_HEIM__: zeitPlus(frD, 60), __FR_FREI__: zeitPlus(frD, 95) }, Sa: { __SA_DUSCHE__: zeitPlus('11:00', dauer('PZ')) }, So: {} };
+  WOCHE_FEST().forEach(d => {
+    d.items = d.items.map(it => platz[d.k][it[0]] ? [platz[d.k][it[0]]].concat(it.slice(1)) : it);
     woche[d.k] = { art: d.art, items: d.items.map(it => {
       const t = it[1];
       const g = it[2] === 'training' ? null : /\{supps\}/.test(t) ? 'supp' : t.indexOf(ABEND_GEL) === 0 ? 'gel' : /Foto von der Stirn/.test(t) ? 'foto' : /Glas Wasser/.test(t) && it[2] === 'schlaf' ? 'wasser' : null;
       const r = [it[0], t, it[2]]; if (g || it[4]) r.push(g || null); if (it[4]) r.push(it[4]); return r;
     }) };
   });
-  const tage = clone(PLAN_OMAR_TAGE);
   tage.forEach(d => {
     if (EN_ALT[d.id]) d.en = EN_ALT[d.id];
-    if (d.id === 'K') { d.pflicht = true; d.minSaetze = 1; }
-    if (['W', 'A', 'B', 'C', 'GA', 'GB'].indexOf(d.id) >= 0) d.pflicht = true;
-    d.ex.forEach(ex => { if (STEIG_ALT[ex.id]) ex.steig = clone(STEIG_ALT[ex.id]); });
+    d.pflicht = true;
+    d.ex.forEach(ex => { if (STEIG_WOCHE[ex.id]) ex.steig = clone(STEIG_WOCHE[ex.id]); });
   });
   return {
     format: PROFIL_FORMAT, version: 1, id: 'alt', altV: ALT_V, name: 'Mein Profil',
@@ -1406,7 +1556,8 @@ function altProfil() {
     cheatTag: 6,
     supplements: [{ text: '2 Tropfen Vitamin D', monate: [10, 11, 12, 1, 2, 3] }, { text: '1 Omega 3 Kapsel' }],
     gewohnheiten: { wasser: 'Glas Wasser am Morgen', supp: 'Vitamin D und Omega 3', gel: 'Gel und Wasser ans Bett', foto: 'Foto der Stirn' },
-    training: { days: tage, nachholen: ['W', 'A', 'B', 'C', 'GA', 'GB'], nachholTag: 0, phasen: { phasen: OMAR_PHASEN(), extra: [Object.assign({ vor: 'kn' }, MINI_RUDERN_ALT)] } },
+    /* Kein Nachholen, keine Phasen: jeder Tag hat sein festes Training. Verpasst ist verpasst, morgen gilt wieder der Plan. */
+    training: { days: tage, nachholen: [], nachholTag: 0 },
     woche
   };
 }
@@ -1456,7 +1607,7 @@ function khRestRoh(k, pr, f) { return Math.max(0, Math.round((k - 4 * pr - 9 * f
 function profilLaden() {
   let p = LS.get('profil', null);
   /* Sein Profil erkennt man auch nach dem Einfügen an Gym A, Gym B und dem Morgen Tag K */
-  const istSeins = p && p.format === PROFIL_FORMAT && (p.id === 'alt' || (p.training && Array.isArray(p.training.days) && ['GA', 'GB', 'K'].every(id => p.training.days.some(d => d && d.id === id))));
+  const istSeins = p && p.format === PROFIL_FORMAT && (p.id === 'alt' || (p.training && Array.isArray(p.training.days) && (['GA', 'GB', 'K'].every(id => p.training.days.some(d => d && d.id === id)) || ['RG', 'BG', 'RZ'].every(id => p.training.days.some(d => d && d.id === id)))));
   if (istSeins && (p.altV || 1) < ALT_V) { const a = altProfil(); a.name = p.name || a.name; LS.set('profil', a); p = a; }
   /* Jedes gespeicherte Profil wird beim Start nochmals geprüft, auch eins aus einer Sicherung */
   if (p && p.format === PROFIL_FORMAT) { const r = profilPruefen(p); if (r.p) { r.p.id = p.id === 'alt' ? 'alt' : 'eigen'; if (p.id === 'alt') r.p.name = p.name; return r.p; } }
@@ -1492,6 +1643,14 @@ const DEFAULT_PLAN = { v: PLAN_V, days: clone(profil.training.days) };
 function migratePlan(p) {
   if (!p || !Array.isArray(p.days) || !p.days.length) return clone(DEFAULT_PLAN);
   if ((p.v || 1) >= PLAN_V) return p;
+  /* Version 14: fester Wochenplan. Der alte Plan (Morgen, Tag A, B, C, Gym A, Gym B, ...) wird ganz ersetzt.
+     Frühere Tage gelten weiter mit dem alten Plan und den alten Pflichttagen, damit Streak und Statistik nicht rückwirkend brechen. */
+  if ((p.v || 1) < 14 && DEFAULT_PLAN.days.some(d => d.id === 'RG')) {
+    const m = {}; p.days.forEach(d => { if ((d.wds || []).length) m[d.id] = d.wds.slice(); });
+    const heute = tagKey(new Date()); const h = LS.get('wdsHist', []);
+    if (!h.some(x => x.bis === heute)) { h.push({ bis: heute, m, p: ['W', 'A', 'B', 'C', 'GA', 'GB'] }); LS.set('wdsHist', h.slice(-40)); }
+    return clone(DEFAULT_PLAN);
+  }
   DEFAULT_PLAN.days.forEach((dd, di) => {
     const d = p.days.find(x => x.id === dd.id);
     if (!d) { p.days.splice(Math.min(di, p.days.length), 0, clone(dd)); return; }
@@ -1630,13 +1789,23 @@ function todayDayId() {
 }
 let curDay = todayDayId();
 let curDayDate = new Date().toDateString();
-document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState !== 'visible' || curDayDate === new Date().toDateString()) return;
-  curDayDate = new Date().toDateString(); alteTrainingsSichern(); phasePruefen(true); curDay = todayDayId();
+/* Um 00:00 ist der neue Tag da, auch wenn die App die ganze Zeit offen war: alle 20 s und bei jedem Zurückkommen prüfen.
+   Nicht fertige Trainings von gestern werden für gestern gespeichert, heute gilt das Training von heute.
+   Einzige Ausnahme: Du bist mitten im Training (letzter Satz vor weniger als 30 Min). Dann zuerst fertig machen, es zählt für den Tag, an dem es begann. */
+function tagWechselPruefen() {
+  if (curDayDate === new Date().toDateString()) return;
+  const s = sessions[curDay];
+  if (s && s.zuletzt && Date.now() - s.zuletzt < 30 * 60000 && Object.values(s.sets || {}).some(a => a.some(x => x.d))) return;
+  curDayDate = new Date().toDateString(); alteTrainingsSichern(); phasePruefen(true); curDay = todayDayId(); planDay = null;
   if (tab === 'training' && !editMode) renderTraining();
   if (tab === 'plan') renderPlan();
+  if (tab === 'tagebuch') try { renderTagebuch(); } catch (e) {}
   streakMeldung();
-});
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') tagWechselPruefen(); });
+window.addEventListener('focus', tagWechselPruefen);
+window.addEventListener('pageshow', tagWechselPruefen);
+setInterval(tagWechselPruefen, 20000);
 
 function lastValues(exId, i) {
   for (let h = history.length - 1; h >= 0; h--) {
@@ -1790,6 +1959,7 @@ function satzFertig(p) {
   const day = dayById(p.day); const ex = day.ex.find(x => x.id === p.ex); if (!ex) return;
   const st = sessionFor(day).sets[ex.id][p.satz]; if (!st) return;
   st.d = true; if (!st.r) st.r = String(ex.einheit === 'Min' ? Math.round(p.sek / 60) : p.sek);
+  sessionFor(day).zuletzt = Date.now();
   { const ses = sessionFor(day); if (!ses.t0) ses.t0 = Date.now(); }
   saveSessions(); requestWake();
   if (tab === 'training' && curDay === day.id && !editMode) {
@@ -2208,7 +2378,7 @@ $('#main').addEventListener('click', e => {
       else { Timer.setze(phasenFuer(day, ex, i, false)); requestWake(); }
       renderTraining(); Timer.markiere(); return;
     }
-    st.d = !st.d; saveSessions();
+    st.d = !st.d; s.zuletzt = Date.now(); saveSessions();
     if (st.d) {
       const n = naechsterSatz(day, ex.id, i);
       if (ex.pause > 0 && n) Timer.setze([{ typ: 'pause', sek: ex.pause, day: day.id, ex: ex.id, exName: ex.name, satz: i, saetze: ex.sets }]);
@@ -2473,13 +2643,15 @@ function abschliessenFragen() {
 function finishTraining() {
   const day = dayById(curDay); const s = sessionFor(day);
   const vorher = streakInfo();
-  const neu = trainingSpeichern(day, s);
+  const t0 = s.t0 || (s.start ? new Date(s.start).getTime() : Date.now());
+  const neu = trainingSpeichern(day, s, tagKey(new Date(t0)) < tagKey(new Date()) ? { datum: t0, min: Math.round((Date.now() - t0) / 60000) } : {});
   if (!neu) { toast('Noch kein Satz abgehakt'); return; }
   const soll = neu.soll, fertig = neu.fertig;
   Timer.ende(); releaseWake();
   renderTraining();
   const nachher = streakInfo();
   streakAnsWidget();
+  setTimeout(tagWechselPruefen, 0);
   if (nachher.heute && !vorher.heute) toast(`Streak ${nachher.streak} ${nachher.streak === 1 ? 'Tag' : 'Tage'}${nachher.freezes > vorher.freezes ? '. Neuer Freeze verdient' : ''}. Gut gemacht.`);
   else if (fertig < soll) toast(`Gespeichert. Für die Streak fehlen ${soll - fertig} ${soll - fertig === 1 ? 'Satz' : 'Sätze'}.`);
   else if (!zaehltFuer(history[history.length - 1])) toast('Gespeichert. Für die Streak zählt heute ' + dayById(planDayId()).name + ' oder ein Pflichttag.');
@@ -2505,8 +2677,13 @@ function zaehltFuer(h) {
   const pt = profilTag(h.dayId);
   if (pt && pt.minSaetze && (h.fertig || 0) >= pt.minSaetze && h.dayId === planIdFuer(new Date(h.date))) return true;
   if (h.voll === false) return false;
-  const datum = new Date(h.date);
-  return PFLICHT.indexOf(h.dayId) >= 0 || h.dayId === planIdFuer(datum);
+  const datum = new Date(h.date); const k = tagKey(datum);
+  const alt = wdsHist.find(x => k < x.bis);
+  const pfl = alt ? (alt.p || ['W', 'A', 'B', 'C', 'GA', 'GB']) : PFLICHT;
+  const soll = planIdFuer(datum);
+  /* Fällt das Gym aus, zählt dieselbe Art zuhause (ersatz) */
+  const e = soll && !alt ? ersatzVon(soll) : null;
+  return pfl.indexOf(h.dayId) >= 0 || h.dayId === soll || !!(e && e.id === h.dayId);
 }
 function streakInfo() {
   const gut = new Set(history.filter(zaehltFuer).map(h => tagKey(new Date(h.date))));
