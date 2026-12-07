@@ -9,6 +9,7 @@
         android:maxSdkVersion="35" />
     <uses-permission android:name="android.permission.health.READ_HEART_RATE" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <application
         android:allowBackup="false"
@@ -170,5 +171,18 @@
                     android:scheme="wear" />
             </intent-filter>
         </service>
+        <!-- Zeichnet Kacheln und Widgets um Mitternacht und zu jedem Tagesplan Punkt neu, auch nach Neustart oder Zeitänderung -->
+        <receiver
+            android:name=".WidgetWecker"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="ch.fitapp.uhr.WIDGETS_NEU" />
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+
     </application>
 </manifest>

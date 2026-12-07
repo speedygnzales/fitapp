@@ -115,6 +115,8 @@ public abstract class Kachel extends TileService {
             FitWidgets.aktualisieren(c);
         } catch (Throwable ignored) {
         }
+        /* Nächsten Neuzeichnen Zeitpunkt stellen (Mitternacht oder nächster Punkt im Tagesplan) */
+        WidgetWecker.planen(c);
     }
 
     // ------------------------------------------------------------------ Grundgerüst (PrimaryLayout)
