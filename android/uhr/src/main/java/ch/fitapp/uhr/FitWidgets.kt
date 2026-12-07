@@ -150,8 +150,10 @@ abstract class FitWidget : GlanceWearWidget() {
     override suspend fun provideWidgetData(context: Context, params: WearWidgetParams): WearWidgetData {
         val s = WStand(context)
         val gross = params.containerType == ContainerInfo.CONTAINER_TYPE_LARGE
-        val w = if (params.widthDp > 0f) params.widthDp else 188f
-        val h = if (params.heightDp > 0f) params.heightDp else if (gross) 152f else 73f
+        /* widthDp und heightDp gelten nur für den Innenbereich. Der Hintergrund füllt die ganze Fläche inklusive Rand,
+           darum wird er in voller Grösse gezeichnet. Sonst zieht die Uhr das Bild hoch (gemessen 30 %), Schrift zu gross und unscharf. */
+        val w = vollBreite(params, 188f)
+        val h = vollHoehe(params, if (gross) 152f else 73f)
         val bild = when {
             !s.hatDaten -> kleinesBild(context, w, h, WFarbe.UEBERSICHT, symbolGrafik(R.drawable.ic_hantel), "FitApp", "Handy App öffnen")
             gross -> gross(context, s, w, h)
@@ -205,6 +207,14 @@ internal fun oeffnen(seite: String): RemoteAction = rememberPendingIntentAction 
     PendingIntent.getActivity(ctx, 700 + (seite.hashCode() and 0xFF), intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
 }
 
+/** Volle Breite der Widget Fläche in dp: Innenbereich plus Rand links und rechts */
+internal fun vollBreite(p: WearWidgetParams, ersatz: Float): Float =
+    if (p.widthDp > 0f) p.widthDp + 2f * max(0f, p.horizontalPaddingDp) else ersatz
+
+/** Volle Höhe der Widget Fläche in dp: Innenbereich plus Rand oben und unten */
+internal fun vollHoehe(p: WearWidgetParams, ersatz: Float): Float =
+    if (p.heightDp > 0f) p.heightDp + 2f * max(0f, p.verticalPaddingDp) else ersatz
+
 /** Grosses Widget: gedämpfter Verlauf in voller Grösse */
 internal fun grundGross(ctx: Context, w: Float, h: Float, ton: Ton): Leinwand {
     val l = Leinwand(ctx, w, h)
@@ -234,7 +244,7 @@ class TrainingWidget : FitWidget() {
         val br = w - 36f
         val d = min(h * 0.40f, 60f)
         val tb = l.titel(s.name, br, 40f, true)
-        val ub = l.zeilen(s.trainingInfo, 12f, 400, WFarbe.WEISS_72, br, 1, true)
+        val ub = l.zeilen(s.trainingInfo, 13f, 400, WFarbe.WEISS_72, br, 1, true)
         var y = (h - (d + 10f + tb.hDp + 2f + ub.hDp)) / 2f
         l.kreis(w / 2f, y + d / 2f, d / 2f, ton.kreis)
         l.symbol(symbol(s), w / 2f, y + d / 2f, d * 0.6f, farbe(s))
@@ -264,7 +274,7 @@ class EssenWidget : FitWidget() {
         val br = w - 36f
         val d = min(h * 0.56f, 88f)
         val ziel = if (s.kz <= 0) "kcal heute" else if (s.k > s.kz) "${s.k - s.kz} kcal über Ziel" else "Ziel ${s.kz} kcal"
-        val pb = l.zeilen("${s.pr} g Protein", 13f, 600, WFarbe.WEISS, br, 1, true)
+        val pb = l.zeilen("${s.pr} g Protein", 14f, 600, WFarbe.WEISS, br, 1, true)
         val zb = l.zeilen(ziel, 12f, 400, WFarbe.WEISS_72, br, 1, true)
         var y = (h - (d + 8f + pb.hDp + zb.hDp)) / 2f
         val cy = y + d / 2f
@@ -297,13 +307,13 @@ class StreakWidget : FitWidget() {
         val ton = WFarbe.STREAK
         val l = grundGross(ctx, w, h, ton)
         val zahl = "${s.streak}"
-        val zb = l.zeilen(zahl, 32f, 700, WFarbe.WEISS, w, 1)
-        val tb = l.zeilen(if (s.streak == 1) "Tag Streak" else "Tage Streak", 12f, 500, WFarbe.WEISS_72, w, 1, true)
+        val zb = l.zeilen(zahl, 34f, 700, WFarbe.WEISS, w, 1)
+        val tb = l.zeilen(if (s.streak == 1) "Tag Streak" else "Tage Streak", 13f, 500, WFarbe.WEISS_72, w, 1, true)
         val p = min(16f, (w - 44f - 6 * 6f) / 7f)
         val reihe = 12f + 4f + p
         val fl = 26f
         var y = (h - (zb.hDp + tb.hDp + 12f + reihe)) / 2f
-        val zw = l.textBreiteDp(zahl, 32f, 700)
+        val zw = l.textBreiteDp(zahl, 34f, 700)
         val gx = (w - (fl + 4f + zw)) / 2f
         l.symbol(R.drawable.ic_flamme, gx + fl / 2f, y + zb.hDp / 2f + 1f, fl, WFarbe.FLAMME)
         l.zeichne(zb, gx + fl + 4f, y)
@@ -356,14 +366,14 @@ class JetztWidget : FitWidget() {
         l.zeichne(ob, x + d + 10f, y + (d - ob.hDp) / 2f)
         y += d + 8f
         val d1 = s.danachZeit?.let { l.zeilen("Danach · $it", 11f, 600, WFarbe.WEISS_72, br, 1) }
-        val d2 = s.danachKurz?.let { l.zeilen(it, 12f, 400, WFarbe.WEISS_72, br, 1) }
+        val d2 = s.danachKurz?.let { l.zeilen(it, 13f, 400, WFarbe.WEISS_72, br, 1) }
         val rest = if (d1 != null && d2 != null) 8f + d1.hDp + d2.hDp else 0f
         val platz = h - 14f - y - rest
-        var haupt = l.zeilen(s.jetztText, 14f, 600, WFarbe.WEISS, br, 3)
+        var haupt = l.zeilen(s.jetztText, 15f, 600, WFarbe.WEISS, br, 3)
         var z = 3
         while (z > 1 && haupt.hDp > platz) {
             z--
-            haupt = l.zeilen(s.jetztText, 14f, 600, WFarbe.WEISS, br, z)
+            haupt = l.zeilen(s.jetztText, 15f, 600, WFarbe.WEISS, br, z)
         }
         y = l.zeichne(haupt, x, y)
         if (d1 != null && d2 != null) {
@@ -380,12 +390,10 @@ class JetztWidget : FitWidget() {
 class UebersichtWidget : GlanceWearWidget() {
     override suspend fun provideWidgetData(context: Context, params: WearWidgetParams): WearWidgetData {
         val s = WStand(context)
-        val w = if (params.widthDp > 0f) params.widthDp else 188f
-        val h = if (params.heightDp > 0f) params.heightDp else 152f
-        val rh = if (params.horizontalPaddingDp > 0f) params.horizontalPaddingDp else 12f
-        val rv = if (params.verticalPaddingDp > 0f) params.verticalPaddingDp else 12f
-        val iw = max(40f, w - 2 * rh)
-        val ih = max(40f, h - 2 * rv)
+        val w = vollBreite(params, 188f)
+        val h = vollHoehe(params, 152f)
+        val iw = max(40f, if (params.widthDp > 0f) params.widthDp else w - 24f)
+        val ih = max(40f, if (params.heightDp > 0f) params.heightDp else h - 24f)
         val luecke = 8
         val zelle = max(30, ((min(iw, ih) - luecke) / 2f).toInt())
         val hinter = grundGross(context, w, h, WFarbe.UEBERSICHT).bild

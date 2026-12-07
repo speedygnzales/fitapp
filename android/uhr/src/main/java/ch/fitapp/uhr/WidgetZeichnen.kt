@@ -181,15 +181,15 @@ internal class Leinwand(val ctx: Context, val wDp: Float, val hDp: Float, transp
         return yDp + b.hDp
     }
 
-    /** Titel: 14 sp eine Zeile (wie Samsung, gemessen 14,5 dp), sonst 13 sp eine Zeile, sonst 13 sp zwei Zeilen, sonst gekürzt */
+    /** Titel: 15 sp eine Zeile (Samsung Kalender Widget gemessen: Grossbuchstaben 10,5 dp hoch), sonst 14 sp, sonst 14 sp zwei Zeilen, sonst gekürzt */
     fun titel(text: String, breiteDp: Float, maxHDp: Float, mittig: Boolean = false): Block {
-        for ((sp, z) in listOf(14f to 1, 13f to 1, 13f to 2)) {
+        for ((sp, z) in listOf(15f to 1, 14f to 1, 14f to 2)) {
             val b = zeilen(text, sp, 600, WFarbe.WEISS, breiteDp, z, mittig)
             if (b.passt && b.hDp <= maxHDp) return b
         }
-        val zwei = zeilen(text, 13f, 600, WFarbe.WEISS, breiteDp, 2, mittig)
+        val zwei = zeilen(text, 14f, 600, WFarbe.WEISS, breiteDp, 2, mittig)
         if (zwei.hDp <= maxHDp) return zwei
-        return zeilen(text, 13f, 600, WFarbe.WEISS, breiteDp, 1, mittig)
+        return zeilen(text, 14f, 600, WFarbe.WEISS, breiteDp, 1, mittig)
     }
 }
 
@@ -208,7 +208,7 @@ internal fun kleinesBild(
     grafik(l, cx, cy, d)
     val x = cx + d / 2f + 13f
     val breite = max(30f, wDp - x - hDp * 0.22f)
-    val ub = unter?.let { l.zeilen(it, 12f, 400, WFarbe.WEISS_72, breite, 1) }
+    val ub = unter?.let { l.zeilen(it, 13f, 400, WFarbe.WEISS_72, breite, 1) }
     val unterH = if (ub != null) ub.hDp + 1f else 0f
     val tb = l.titel(titel, breite, hDp - 20f - unterH)
     var y = cy - (tb.hDp + unterH) / 2f
