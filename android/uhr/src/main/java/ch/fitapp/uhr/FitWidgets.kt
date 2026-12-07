@@ -161,7 +161,10 @@ abstract class FitWidget : GlanceWearWidget() {
         }
         val text = if (s.hatDaten) beschreibung(s) else "FitApp. Öffne die App auf dem Handy."
         val ziel = seite(s)
+        /* edgeToEdge: Die Tippfläche reicht bis an den Rand und wird an der Rundung abgeschnitten,
+           so läuft die Drück Animation über das ganze Widget wie bei Samsung (vorher nur im inneren Rechteck) */
         return WearWidgetDocument(
+            edgeToEdge = true,
             background = { Hintergrund(bild) }
         ) {
             Tippflaeche(text, ziel)
