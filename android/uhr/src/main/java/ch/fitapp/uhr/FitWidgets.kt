@@ -161,13 +161,13 @@ abstract class FitWidget : GlanceWearWidget() {
         }
         val text = if (s.hatDaten) beschreibung(s) else "FitApp. Öffne die App auf dem Handy."
         val ziel = seite(s)
-        /* edgeToEdge: Die Tippfläche reicht bis an den Rand und wird an der Rundung abgeschnitten,
-           so läuft die Drück Animation über das ganze Widget wie bei Samsung (vorher nur im inneren Rechteck) */
+        /* Die Tippfläche liegt im Hintergrund: Er füllt die ganze, an der Rundung abgeschnittene Fläche
+           (WearWidgetContainer in Glance Wear). So läuft die Drück Animation über das ganze Widget wie bei Samsung.
+           Im Inhalt (eingerückter Innenbereich) lag sie nur im Rechteck. Der Inhalt bleibt leer. */
         return WearWidgetDocument(
-            edgeToEdge = true,
-            background = { Hintergrund(bild) }
+            background = { HintergrundKlick(bild, text, ziel) }
         ) {
-            Tippflaeche(text, ziel)
+            Leer()
         }
     }
 }
@@ -181,6 +181,31 @@ internal fun Hintergrund(bild: Bitmap) {
         modifier = RemoteModifier.fillMaxSize(),
         contentScale = RemoteContentScale.Crop,
     )
+}
+
+/** Ganzes Widget als Bild und gleichzeitig als Tippfläche */
+@RemoteComposable
+@Composable
+internal fun HintergrundKlick(bild: Bitmap, text: String, seite: String) {
+    val aktion = oeffnen(seite)
+    RemoteBox(
+        modifier = RemoteModifier.fillMaxSize().clickable(aktion),
+        contentAlignment = RemoteAlignment.Center,
+    ) {
+        RemoteImage(
+            bitmap = RemoteImageBitmap(bild.asImageBitmap()),
+            contentDescription = text.rs,
+            modifier = RemoteModifier.fillMaxSize(),
+            contentScale = RemoteContentScale.Crop,
+        )
+    }
+}
+
+/** Leerer Inhalt, nimmt keine Berührungen an */
+@RemoteComposable
+@Composable
+internal fun Leer() {
+    RemoteBox(modifier = RemoteModifier.fillMaxSize(), contentAlignment = RemoteAlignment.Center) {}
 }
 
 @RemoteComposable
